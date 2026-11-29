@@ -48,10 +48,10 @@ export default function AdminProductsPage() {
       if (category !== "all") params.set("category", category);
       const res = await fetch(`/api/admin/products?${params.toString()}`);
       const body: unknown = await res.json().catch(() => null);
-      if (!res.ok) throw new Error("Failed to load products.");
+      if (!res.ok) throw new Error("Failed to load foods.");
       setData(body as ProductsResponse);
     } catch {
-      setError("Could not load products. Please try again.");
+      setError("Could not load foods. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -93,7 +93,7 @@ export default function AdminProductsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Products</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Foods</h1>
           <p className="mt-1 text-sm text-muted">
             {data ? `${data.total} product${data.total === 1 ? "" : "s"}` : "Manage your catalogue."}
           </p>
@@ -116,7 +116,7 @@ export default function AdminProductsPage() {
               setPage(1);
             }}
             className="pl-9"
-            aria-label="Search products"
+            aria-label="Search foods"
           />
         </div>
         <Select
@@ -162,13 +162,13 @@ export default function AdminProductsPage() {
             {loading ? (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-muted">
-                  Loading products…
+                  Loading foods…
                 </td>
               </tr>
             ) : !data || data.products.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-muted">
-                  No products found.{" "}
+                  No foods found.{" "}
                   <Link href="/admin/products/new" className="font-medium text-ink underline">
                     Add your first product
                   </Link>
@@ -250,7 +250,7 @@ export default function AdminProductsPage() {
       {data && data.totalPages > 1 && (
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted">
-            Page {data.page} of {data.totalPages} ({data.total} products)
+            Page {data.page} of {data.totalPages} ({data.total} foods)
           </span>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>

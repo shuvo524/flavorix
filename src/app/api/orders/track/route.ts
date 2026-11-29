@@ -16,7 +16,7 @@ function phoneKey(phone: string): string {
  * and the phone number from the shipping address must match. Returns a
  * limited summary (no full address, email or payment details):
  * { orderNumber, status, statusHistory, total, createdAt, items: [{ name,
- *   image, size, color, quantity, price }] }.
+ *   image, size, spiceLevel, extras, quantity, price }] }.
  * A wrong phone returns the same 404 as an unknown order number, so the
  * endpoint cannot be used to probe for orders.
  */
@@ -50,7 +50,8 @@ export async function GET(req: NextRequest) {
       name: i.name,
       image: i.image,
       size: i.size,
-      color: i.color,
+      ...(i.spiceLevel ? { spiceLevel: i.spiceLevel } : {}),
+      extras: i.extras ?? [],
       quantity: i.quantity,
       price: i.price,
     })),

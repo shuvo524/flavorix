@@ -5,8 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Heart, Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from "lucide-react";
 import { toast } from "sonner";
-import type { CartItem, DeliveryZone } from "@/lib/types";
-import { useCartStore, useWishlistStore } from "@/lib/stores";
+import type { CartItem, DeliveryZone, FoodExtra, SpiceLevel } from "@/lib/types";
+import { useCartStore, useWishlistStore, extrasKeyOf } from "@/lib/stores";
+import { cartLineKey, customisationSummary } from "@/lib/food-pricing";
 import { formatPrice } from "@/lib/format";
 import { deliveryChargeFor } from "@/lib/orders";
 import { brand } from "@/config/brand";
@@ -18,8 +19,9 @@ import { useMounted } from "@/components/store/use-mounted";
 interface ValidatedItem {
   productId: string;
   size: string;
-  color: string;
-  serverPrice?: number;
+  spiceLevel?: SpiceLevel;
+  extras?: FoodExtra[];
+  price?: number;
   stock?: number;
   available?: boolean;
 }
@@ -37,8 +39,7 @@ interface CouponResponse {
   error?: string;
 }
 
-const keyOf = (i: Pick<CartItem, "productId" | "size" | "color">) =>
-  `${i.productId}::${i.size}::${i.color}`;
+const keyOf = (i: CartItem) => cartLineKey(i.productId, i.size, i.spiceLevel, i.extras);
 
 export default function CartPage() {
   const mounted = useMounted();
@@ -83,7 +84,8 @@ export default function CartPage() {
             items: items.map((i) => ({
               productId: i.productId,
               size: i.size,
-              color: i.color,
+              ...(i.spiceLevel ? { spiceLevel: i.spiceLevel } : {}),
+              extras: (i.extras ?? []).map((e) => e.id),
               quantity: i.quantity,
             })),
           }),
@@ -95,12 +97,12 @@ export default function CartPage() {
         const gone: string[] = [];
         let changed = false;
         for (const v of data.items) {
-          const key = `${v.productId}::${v.size}::${v.color}`;
+          const key = cartLineKey(v.productId, v.size, v.spiceLevel, v.extras);
           const local = items.find((i) => keyOf(i) === key);
           if (v.available === false) gone.push(key);
-          if (typeof v.serverPrice === "number") {
-            prices[key] = v.serverPrice;
-            if (local && local.price !== v.serverPrice) changed = true;
+          if (typeof v.price === "number") {
+            prices[key] = v.price;
+            if (local && local.price !== v.price) changed = true;
           }
         }
         setValidatedPrices(prices);
@@ -162,7 +164,7 @@ export default function CartPage() {
 
   const saveForLater = (item: CartItem) => {
     toggleWishlist(item.productId);
-    removeItem(item.productId, item.size, item.color);
+    removeItem(item.productId, item.size, item.spiceLevel, extrasKeyOf(item));
     toast.success("Saved for later", { description: `${item.name} moved to your wishlist.` });
   };
 
@@ -215,7 +217,7 @@ export default function CartPage() {
           <p>
             {currentPriceChanged && "Some prices changed since you added them — the corrected prices are shown below. "}
             {currentUnavailable.length > 0 &&
-              "Some items are no longer available in the selected size/colour — please remove them before checkout."}
+              "Some items are no longer available with the selected portion or extras — please remove them before checkout."}
           </p>
         </div>
       )}
@@ -243,7 +245,7 @@ export default function CartPage() {
                     </Link>
                     <button
                       type="button"
-                      onClick={() => removeItem(item.productId, item.size, item.color)}
+                      onClick={() => removeItem(item.productId, item.size, item.spiceLevel, extrasKeyOf(item))}
                       aria-label={`Remove ${item.name} from cart`}
                       className="shrink-0 rounded p-1 text-muted transition hover:text-error"
                     >
@@ -251,7 +253,7 @@ export default function CartPage() {
                     </button>
                   </div>
                   <p className="mt-0.5 text-xs text-muted sm:text-sm">
-                    Portion: {item.size}
+                    {customisationSummary(item)}
                   </p>
                   {isUnavailable && (
                     <p className="mt-1 text-xs font-medium text-error">No longer available — please remove.</p>
@@ -260,7 +262,7 @@ export default function CartPage() {
                     <div className="flex h-9 items-center rounded-md border border-line" role="group" aria-label={`Quantity for ${item.name}`}>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.productId, item.size, item.color, item.quantity - 1)}
+                        onClick={() => updateQuantity(item.productId, item.size, item.spiceLevel, extrasKeyOf(item), item.quantity - 1)}
                         aria-label="Decrease quantity"
                         className="flex h-full w-9 items-center justify-center rounded-l-md transition hover:bg-paper"
                       >
@@ -271,7 +273,7 @@ export default function CartPage() {
                       </span>
                       <button
                         type="button"
-                        onClick={() => updateQuantity(item.productId, item.size, item.color, item.quantity + 1)}
+                        onClick={() => updateQuantity(item.productId, item.size, item.spiceLevel, extrasKeyOf(item), item.quantity + 1)}
                         aria-label="Increase quantity"
                         className="flex h-full w-9 items-center justify-center rounded-r-md transition hover:bg-paper"
                       >

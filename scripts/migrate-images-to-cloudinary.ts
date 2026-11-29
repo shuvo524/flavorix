@@ -1,6 +1,6 @@
 /**
  * One-time migration: upload the seed product photos from
- * public/products/ to Cloudinary (folder `flavorix/foods`) so the
+ * public/foods/ to Cloudinary (folder `flavorix/foods`) so the
  * live store serves images from the CDN instead of the app server.
  *
  *   npm run images:migrate   # upload + print the URL map (no code changes)
@@ -15,7 +15,7 @@
  * scripts/seed-lib.ts). The rewrite lives in the seed — NOT in the
  * seed data — because seed-data.ts is evaluated at import time,
  * before .env.local is loaded. The local files stay in
- * public/products/ as a fallback (and for local dev without
+ * public/foods/ as a fallback (and for local dev without
  * Cloudinary); remove them only after the live site is verified.
  * See docs/cloudinary-migration.md for the full checklist.
  */
@@ -26,7 +26,7 @@ import { isCloudinaryConfigured, uploadImage, CLOUDINARY_FOLDER } from "../src/l
 
 loadEnvLocal();
 
-const PRODUCTS_DIR = path.resolve(process.cwd(), "public", "products");
+const FOODS_DIR = path.resolve(process.cwd(), "public", "foods");
 
 async function main() {
   if (!isCloudinaryConfigured()) {
@@ -38,11 +38,11 @@ async function main() {
   }
 
   const files = fs
-    .readdirSync(PRODUCTS_DIR)
+    .readdirSync(FOODS_DIR)
     .filter((f) => /\.(jpe?g|png|webp|avif)$/i.test(f))
     .sort();
   if (files.length === 0) {
-    console.error(`No image files found in ${PRODUCTS_DIR}.`);
+    console.error(`No image files found in ${FOODS_DIR}.`);
     process.exit(1);
   }
 
@@ -51,7 +51,7 @@ async function main() {
   const failed: string[] = [];
   for (const [i, file] of files.entries()) {
     const publicId = file.replace(/\.[^.]+$/, "");
-    const buffer = fs.readFileSync(path.join(PRODUCTS_DIR, file));
+    const buffer = fs.readFileSync(path.join(FOODS_DIR, file));
     const url = await uploadImage(buffer, { publicId });
     if (url) {
       mapping[file] = url;

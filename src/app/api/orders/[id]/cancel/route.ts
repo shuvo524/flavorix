@@ -44,16 +44,12 @@ export async function POST(
     );
   }
 
-  // Restore stock (product total + the matching variant, when tracked).
+  // Restore stock for each ordered food.
   const productsCol = await getCollection(COLLECTIONS.products);
   for (const item of order.items) {
     const productOid = toObjectId(item.productId);
     if (!productOid) continue;
     await productsCol.updateOne({ _id: productOid }, { $inc: { stock: item.quantity } });
-    await productsCol.updateOne(
-      { _id: productOid, "variants.size": item.size, "variants.color": item.color },
-      { $inc: { "variants.$.stock": item.quantity } },
-    );
   }
 
   const now = new Date().toISOString();

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getCollection, COLLECTIONS, toObjectId } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
+import { customisationSummary } from "@/lib/food-pricing";
 import { ORDER_STATUS_LABELS } from "@/lib/orders";
 import { serializeOrder } from "../../_lib/serialize";
 import { Button } from "@/components/ui/button";
@@ -73,7 +74,7 @@ export default async function AdminOrderDetailPage({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{item.name}</p>
                     <p className="text-xs text-muted">
-                      Size {item.size} · {item.color} · Qty {item.quantity}
+                      {customisationSummary(item)} · Qty {item.quantity}
                     </p>
                   </div>
                   <span className="shrink-0 text-sm font-medium">

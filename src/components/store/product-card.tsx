@@ -7,10 +7,10 @@ import { toast } from "sonner";
 import type { Product } from "@/lib/types";
 import { useCartStore, useWishlistStore } from "@/lib/stores";
 import { discountPercent, formatPrice } from "@/lib/format";
+import { defaultSpiceLevel, unitPrice } from "@/lib/food-pricing";
 import { Badge } from "@/components/ui/label-badge";
 import { Button } from "@/components/ui/button";
 import { RatingStars } from "@/components/store/rating-stars";
-import { ColorDot } from "@/components/store/color-dot";
 import { useMounted } from "@/components/store/use-mounted";
 import { cn } from "@/lib/utils";
 
@@ -38,14 +38,16 @@ export function ProductCard({ product }: ProductCardProps) {
     e.preventDefault();
     e.stopPropagation();
     if (outOfStock) return;
+    const portion = product.sizes[0] ?? "Regular";
     addItem({
       productId: product.id,
       slug: product.slug,
       name: product.name,
       image: product.images[0] ?? "",
-      price: product.price,
-      size: product.sizes[0] ?? "One Size",
-      color: product.colors[0] ?? "Default",
+      price: unitPrice(product, portion, []),
+      size: portion,
+      ...(defaultSpiceLevel(product) ? { spiceLevel: defaultSpiceLevel(product) } : {}),
+      extras: [],
       quantity: 1,
     });
     toast.success("Added to cart", { description: product.name });
@@ -101,16 +103,11 @@ export function ProductCard({ product }: ProductCardProps) {
           <span className="text-xs text-muted">({product.reviewCount})</span>
         </div>
 
-        {product.colors.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1" aria-label="Available colours">
-            {product.colors.slice(0, 5).map((color) => (
-              <ColorDot key={color} color={color} />
-            ))}
-            {product.colors.length > 5 && (
-              <span className="text-xs text-muted">+{product.colors.length - 5}</span>
-            )}
-          </div>
-        )}
+        {product.prepTimeMinutes ? (
+          <p className="flex items-center gap-1 text-xs text-muted">
+            Ready in ~{product.prepTimeMinutes} min
+          </p>
+        ) : null}
 
         <div className="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-0.5 pt-1">
           <span className="text-base font-semibold text-ink">{formatPrice(product.price)}</span>

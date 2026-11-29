@@ -47,11 +47,16 @@ export const checkoutSchema = z
 export type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 /** One line item as sent by the client. Price is NEVER taken from here —
- *  the server looks the price up in the database. */
+ *  the server looks the price up in the database and recomputes it from
+ *  portion + extras (see src/lib/food-pricing.ts). */
 export const orderItemSchema = z.object({
   productId: z.string().min(1),
+  /** Portion, e.g. "Regular" | "Large". */
   size: z.string().trim().min(1).max(20),
-  color: z.string().trim().min(1).max(40),
+  spiceLevel: z.enum(["mild", "medium", "hot"]).optional(),
+  /** Chosen extra ids — the server resolves them against the food's
+   *  own extras list and rejects unknown ids. */
+  extras: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
   quantity: z.number().int().min(1).max(99),
 });
 
@@ -74,6 +79,59 @@ export const couponValidateSchema = z.object({
   code: z.string().trim().min(1, "Enter a coupon code").max(32),
   subtotal: z.number().min(0),
 });
+
+/* ------------------------------------------------------------------ */
+/* Reservations                                                        */
+/* ------------------------------------------------------------------ */
+
+/** POST /api/reservations body. Date must be today or later (the
+ *  route checks "today or later" against Dhaka time, not just format). */
+export const reservationSchema = z.object({
+  customerName: z.string().trim().min(2, "Your name is required").max(100),
+  phone: phoneSchema,
+  email: z.string().trim().email("Enter a valid email address").optional(),
+  date: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  time: z.enum([
+    "11:00",
+    "12:00",
+    "13:00",
+    "14:00",
+    "17:00",
+    "18:00",
+    "19:00",
+    "20:00",
+    "21:00",
+    "22:00",
+  ]),
+  guests: z.number().int().min(1, "At least 1 guest").max(20, "For 20+ guests, call the restaurant"),
+  specialRequests: z.string().trim().max(500).optional(),
+});
+
+export type ReservationInput = z.infer<typeof reservationSchema>;
+
+/** PATCH /api/reservations/[id] + /api/admin/reservations/[id] body. */
+export const reservationStatusSchema = z.object({
+  status: z.enum(["pending", "confirmed", "rejected", "cancelled"]),
+});
+
+export type ReservationStatusInput = z.infer<typeof reservationStatusSchema>;
+
+/* ------------------------------------------------------------------ */
+/* Reviews                                                             */
+/* ------------------------------------------------------------------ */
+
+/** POST /api/reviews body. Only customers with a delivered order
+ *  containing the food may review it (enforced in the route). */
+export const reviewSchema = z.object({
+  productId: z.string().min(1),
+  rating: z.number().int().min(1, "Pick a rating").max(5),
+  text: z.string().trim().min(4, "Tell us a little more").max(2000),
+});
+
+export type ReviewInput = z.infer<typeof reviewSchema>;
 
 /* ------------------------------------------------------------------ */
 /* Auth                                                                */
@@ -125,10 +183,10 @@ export const newsletterSchema = z.object({
 /* Admin forms (used by the Admin agent's /api/admin/* routes)         */
 /* ------------------------------------------------------------------ */
 
-export const productVariantSchema = z.object({
-  size: z.string().trim().min(1).max(20),
-  color: z.string().trim().min(1).max(40),
-  stock: z.number().int().min(0),
+export const foodExtraSchema = z.object({
+  id: z.string().trim().min(1).max(60),
+  label: z.string().trim().min(1).max(100),
+  price: z.number().min(0),
 });
 
 export const productSchema = z.object({
@@ -147,10 +205,15 @@ export const productSchema = z.object({
   category: z.string().trim().min(1).max(100),
   audience: z.enum(["men", "women", "kids", "unisex"]),
   images: z.array(z.string().trim().min(1)).min(1, "At least one image is required").max(10),
-  sizes: z.array(z.string().trim().min(1)).min(1, "At least one size is required").max(20),
-  colors: z.array(z.string().trim().min(1)).min(1, "At least one colour is required").max(20),
+  /** Portions, e.g. ["Regular", "Large"]. */
+  sizes: z.array(z.string().trim().min(1)).min(1, "At least one portion is required").max(20),
+  /** Extra BDT for the Large portion (default 80 when omitted). */
+  largePriceDelta: z.number().min(0).optional(),
+  spiceLevels: z.array(z.enum(["mild", "medium", "hot"])).max(3).optional(),
+  extras: z.array(foodExtraSchema).max(10).optional(),
+  /** Minutes from order to ready. */
+  prepTimeMinutes: z.number().int().min(1).max(240).optional(),
   stock: z.number().int().min(0),
-  variants: z.array(productVariantSchema).optional(),
   sku: z.string().trim().min(1).max(50),
   rating: z.number().min(0).max(5).optional(),
   reviewCount: z.number().int().min(0).optional(),
@@ -158,7 +221,6 @@ export const productSchema = z.object({
   isBestSeller: z.boolean().optional(),
   isTrending: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
-  fabric: z.string().trim().max(200).optional(),
   careInstructions: z.string().trim().max(2000).optional(),
   tags: z.array(z.string().trim().min(1)).max(20).optional(),
 });

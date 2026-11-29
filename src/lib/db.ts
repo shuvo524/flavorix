@@ -92,6 +92,7 @@ export const COLLECTIONS = {
   banners: "banners",
   subscribers: "subscribers",
   reviews: "reviews",
+  reservations: "reservations",
   /** Atomic counters (order-number sequence) — see src/lib/counters.ts. */
   counters: "counters",
 } as const;

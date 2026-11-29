@@ -7,6 +7,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Check,
   ChevronDown,
+  Clock,
+  Flame,
   Heart,
   Minus,
   Plus,
@@ -17,7 +19,8 @@ import {
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { Product } from "@/lib/types";
+import type { FoodExtra, Product, SpiceLevel } from "@/lib/types";
+import { defaultSpiceLevel, unitPrice } from "@/lib/food-pricing";
 import { useCartStore, useWishlistStore } from "@/lib/stores";
 import { discountPercent, formatPrice } from "@/lib/format";
 import { brand } from "@/config/brand";
@@ -42,9 +45,18 @@ export function ProductDetail({ product }: ProductDetailProps) {
   const router = useRouter();
   const mounted = useMounted();
   const [imageIndex, setImageIndex] = useState(0);
-  const [size, setSize] = useState(product.sizes[0] ?? "One Size");
-  const [color, setColor] = useState(product.colors[0] ?? "Default");
+  const [size, setSize] = useState(product.sizes[0] ?? "Regular");
+  const [spiceLevel, setSpiceLevel] = useState<SpiceLevel | undefined>(
+    defaultSpiceLevel(product),
+  );
+  const [selectedExtraIds, setSelectedExtraIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
+
+  const offeredExtras: FoodExtra[] = product.extras ?? [];
+  const chosenExtras = offeredExtras.filter((e) => selectedExtraIds.includes(e.id));
+  // Display price only — the server recomputes it from the database.
+  const currentUnitPrice = unitPrice(product, size, chosenExtras);
+  const spiceLevels = product.spiceLevels ?? [];
 
   const addItem = useCartStore((s) => s.addItem);
   const wishlistIds = useWishlistStore((s) => s.ids);
@@ -77,12 +89,16 @@ export function ProductDetail({ product }: ProductDetailProps) {
       slug: product.slug,
       name: product.name,
       image: product.images[0] ?? "",
-      price: product.price,
+      price: currentUnitPrice,
       size,
-      color,
+      ...(spiceLevel ? { spiceLevel } : {}),
+      extras: chosenExtras,
       quantity,
     });
-    toast.success("Added to cart", { description: `${product.name} — ${size}, ${color} × ${quantity}` });
+    const summary = [size, spiceLevel ? `${spiceLevel} spice` : null, ...chosenExtras.map((e) => e.label)]
+      .filter(Boolean)
+      .join(", ");
+    toast.success("Added to cart", { description: `${product.name} — ${summary} × ${quantity}` });
   };
 
   const buyNow = () => {
@@ -154,7 +170,8 @@ export function ProductDetail({ product }: ProductDetailProps) {
         {/* Info + purchase */}
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-            {product.audience === "unisex" ? "Unisex" : product.audience} · {product.category}
+            {product.category}
+            {product.prepTimeMinutes ? ` · Ready in ~${product.prepTimeMinutes} min` : ""}
           </p>
           <h1 className="mt-2 font-display text-2xl font-bold leading-tight text-ink sm:text-3xl">
             {product.name}
@@ -168,7 +185,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
           </div>
 
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-2xl font-bold text-ink sm:text-3xl">{formatPrice(product.price)}</span>
+            <span className="text-2xl font-bold text-ink sm:text-3xl">{formatPrice(currentUnitPrice)}</span>
+            {size === "Large" && (
+              <span className="text-sm text-muted">
+                (Regular {formatPrice(product.price)} + Large portion)
+              </span>
+            )}
             {product.compareAtPrice && product.compareAtPrice > product.price && (
               <>
                 <span className="text-lg text-muted line-through">{formatPrice(product.compareAtPrice)}</span>
@@ -225,6 +247,77 @@ export function ProductDetail({ product }: ProductDetailProps) {
             </fieldset>
           )}
 
+
+          {/* Spice level */}
+          {spiceLevels.length > 0 && (
+            <fieldset className="mt-6">
+              <div className="mb-2 flex items-center justify-between">
+                <legend className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                  <Flame className="h-4 w-4 text-muted" aria-hidden />
+                  Spice level: <span className="font-normal capitalize text-muted">{spiceLevel}</span>
+                </legend>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {spiceLevels.map((level) => (
+                  <button
+                    key={level}
+                    type="button"
+                    onClick={() => setSpiceLevel(level)}
+                    aria-pressed={spiceLevel === level}
+                    className={cn(
+                      "min-h-10 min-w-11 rounded-md border px-3 text-sm font-medium capitalize transition",
+                      spiceLevel === level ? "border-accent bg-accent text-black" : "border-line bg-card text-ink hover:border-accent",
+                    )}
+                  >
+                    {level}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          {/* Extras */}
+          {offeredExtras.length > 0 && (
+            <fieldset className="mt-6">
+              <legend className="mb-2 text-sm font-semibold text-ink">Make it yours</legend>
+              <div className="space-y-2">
+                {offeredExtras.map((extra) => {
+                  const active = selectedExtraIds.includes(extra.id);
+                  return (
+                    <label
+                      key={extra.id}
+                      className={cn(
+                        "flex cursor-pointer items-center justify-between rounded-md border px-3 py-2.5 text-sm transition",
+                        active ? "border-accent bg-accent/10" : "border-line bg-card hover:border-accent",
+                      )}
+                    >
+                      <span className="flex items-center gap-2 font-medium text-ink">
+                        <input
+                          type="checkbox"
+                          checked={active}
+                          onChange={() =>
+                            setSelectedExtraIds((ids) =>
+                              active ? ids.filter((id) => id !== extra.id) : [...ids, extra.id],
+                            )
+                          }
+                          className="h-4 w-4 accent-[#F5B85B]"
+                        />
+                        {extra.label}
+                      </span>
+                      <span className="text-muted">+{formatPrice(extra.price)}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+
+          {product.prepTimeMinutes ? (
+            <p className="mt-5 flex items-center gap-1.5 text-sm text-muted">
+              <Clock className="h-4 w-4" aria-hidden />
+              Ready in about {product.prepTimeMinutes} minutes
+            </p>
+          ) : null}
 
           {/* Quantity + actions */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -359,7 +452,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-ink">{product.name}</p>
-            <p className="text-base font-bold text-ink">{formatPrice(product.price)}</p>
+            <p className="text-base font-bold text-ink">{formatPrice(currentUnitPrice)}</p>
           </div>
           <Button type="button" disabled={outOfStock} onClick={addToCart} className="shrink-0">
             <ShoppingBag className="h-4 w-4" />

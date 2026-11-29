@@ -13,11 +13,17 @@ A full-stack restaurant & café platform built with **Next.js 16 (App Router), R
 - **Payments** — SSLCommerz sandbox/live integration with server-side transaction validation (success / fail / cancel / IPN). When SSLCommerz is not configured, checkout degrades gracefully to COD + bKash/Nagad.
 - **SEO** — dynamic metadata, `sitemap.xml`, `robots.txt`, SEO-friendly slugs.
 
-## Phase 1 status (2026-11-30)
+## Phase 2 status (2026-11-30)
 
-Scaffolded from the proven VÉLORA template as a **single Next.js full-stack app** (no separate Express backend, per Shuvo's decision). Rebranded: dark theme (#0B0B0B / #151515, accent #F5B85B), Flavorix copy, 12 food categories, 24-food seed file. Production build passes with no `.env.local`.
+All Phase 2 code is done and verified locally (build passes, smoke-tested against a local MongoDB — see below):
 
-**Still to do (Phase 2):** real food photos (Unsplash/Pexels → Cloudinary `flavorix/foods`), run `npm run seed` against Atlas, table reservations, reviews UI, food-type remodel (spice level / extras / prep time replacing size/colour), admin labels, Vercel deploy.
+- **Real food photos** — 41 real Pexels photographs (29 unique + 12 same-category copies) in `public/foods/`, served locally; sources + Pexels licence in `~/workspace/flavorix/images/SOURCES.md`. Cloudinary upload is still pending — run `npm run images:migrate` once credentials are set, then `npm run seed` again to rewrite image URLs to Cloudinary.
+- **Food remodel** — portions (Regular/Large), spice level (mild/medium/hot), extras (Extra Cheese +50, Extra Topping +60, …), prep time. Server re-computes prices from the DB on cart-validate and order-create; extras change the total.
+- **Table reservations** — customer page `/reservations` (date/time/guest booking, my-reservations list with cancel) + admin management at `/admin/reservations`; capacity is 8 bookings per date+time slot (9th booking is rejected with 409).
+- **Reviews** — food detail page shows reviews + a write form only for customers with a DELIVERED order containing that food (one review per customer per food, 409 on duplicate); admin can list/delete at `/admin/reviews`. Ratings are recomputed from stored reviews.
+- **Admin labels** — "Products" renamed to "Foods" in nav/headings/buttons; `/api/foods` alias added (internal `/api/products` still works).
+
+**Still to do (needs Shuvo in the morning):** run `npm run seed` against the Atlas `flavorix` database, upload images to Cloudinary (`npm run images:migrate`, then re-seed), set the Vercel env vars, `git push`, deploy to Vercel. SSLCommerz still has no credentials — sandbox placeholders only.
 
 ## Quick start
 

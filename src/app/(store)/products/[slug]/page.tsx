@@ -11,6 +11,7 @@ import { brand } from "@/config/brand";
 import { getProductBySlug, getRelatedProducts } from "@/lib/queries";
 import { ProductCard } from "@/components/store/product-card";
 import { ProductDetail } from "@/components/store/product-detail";
+import { FoodReviews } from "@/components/store/food-reviews";
 import { RecentlyViewed } from "@/components/store/recently-viewed";
 
 export const revalidate = 60;
@@ -121,6 +122,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
       </nav>
 
       <ProductDetail product={product} />
+
+      <FoodReviews product={product} />
 
       {related.length > 0 && (
         <section aria-labelledby="related-heading" className="mt-14">

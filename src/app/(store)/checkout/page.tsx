@@ -8,13 +8,14 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { Copy, Loader2, Lock, Tag, Trash2 } from "lucide-react";
-import { useCartStore } from "@/lib/stores";
+import { useCartStore, extrasKeyOf } from "@/lib/stores";
+import { cartLineKey, customisationSummary } from "@/lib/food-pricing";
 import { useSession } from "@/lib/auth-client";
 import { checkoutSchema, type CheckoutFormValues } from "@/lib/validations";
 import { deliveryChargeFor, PAYMENT_METHOD_LABELS } from "@/lib/orders";
 import { formatPrice } from "@/lib/format";
 import { brand } from "@/config/brand";
-import type { PaymentMethod } from "@/lib/types";
+import type { FoodExtra, PaymentMethod, SpiceLevel } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label-badge";
@@ -28,7 +29,8 @@ interface ValidatedCartItem {
   stock: number;
   available: boolean;
   size: string;
-  color: string;
+  spiceLevel?: string;
+  extras?: { id: string }[];
 }
 
 const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; hint: string }[] = [
@@ -141,20 +143,26 @@ export default function CheckoutPage() {
    *  remove + re-add with the corrected price.) */
   function syncCartFromValidation(validated: ValidatedCartItem[]) {
     for (const v of validated) {
+      const key = cartLineKey(
+        v.productId,
+        v.size,
+        v.spiceLevel as SpiceLevel | undefined,
+        v.extras as FoodExtra[] | undefined,
+      );
       const current = items.find(
-        (i) => i.productId === v.productId && i.size === v.size && i.color === v.color,
+        (i) => cartLineKey(i.productId, i.size, i.spiceLevel, i.extras) === key,
       );
       if (!current) continue;
       if (!v.available) {
-        removeItem(current.productId, current.size, current.color);
+        removeItem(current.productId, current.size, current.spiceLevel, extrasKeyOf(current));
         continue;
       }
       if (v.stock < current.quantity) {
-        updateQuantity(current.productId, current.size, current.color, v.stock);
+        updateQuantity(current.productId, current.size, current.spiceLevel, extrasKeyOf(current), v.stock);
         continue;
       }
       if (v.price !== current.price) {
-        removeItem(current.productId, current.size, current.color);
+        removeItem(current.productId, current.size, current.spiceLevel, extrasKeyOf(current));
         addItem({ ...current, price: v.price });
       }
     }
@@ -171,7 +179,8 @@ export default function CheckoutPage() {
           items: items.map((i) => ({
             productId: i.productId,
             size: i.size,
-            color: i.color,
+            ...(i.spiceLevel ? { spiceLevel: i.spiceLevel } : {}),
+            extras: (i.extras ?? []).map((e) => e.id),
             quantity: i.quantity,
           })),
         }),
@@ -182,8 +191,14 @@ export default function CheckoutPage() {
         issues?: string[];
       };
       const priceChanged = validation.items.some((v) => {
+        const key = cartLineKey(
+          v.productId,
+          v.size,
+          v.spiceLevel as SpiceLevel | undefined,
+          v.extras as FoodExtra[] | undefined,
+        );
         const current = items.find(
-          (i) => i.productId === v.productId && i.size === v.size && i.color === v.color,
+          (i) => cartLineKey(i.productId, i.size, i.spiceLevel, i.extras) === key,
         );
         return current && v.available && v.price !== current.price;
       });
@@ -206,7 +221,8 @@ export default function CheckoutPage() {
           items: items.map((i) => ({
             productId: i.productId,
             size: i.size,
-            color: i.color,
+            ...(i.spiceLevel ? { spiceLevel: i.spiceLevel } : {}),
+            extras: (i.extras ?? []).map((e) => e.id),
             quantity: i.quantity,
           })),
         }),
@@ -469,7 +485,7 @@ export default function CheckoutPage() {
             <h2 className="text-base font-semibold">Order summary</h2>
             <ul className="mt-4 space-y-4">
               {items.map((item) => (
-                <li key={`${item.productId}-${item.size}-${item.color}`} className="flex gap-3">
+                <li key={cartLineKey(item.productId, item.size, item.spiceLevel, item.extras)} className="flex gap-3">
                   <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-md bg-paper">
                     {item.image && (
                       <Image src={item.image} alt={item.name} fill sizes="56px" className="object-cover" />
@@ -478,7 +494,7 @@ export default function CheckoutPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{item.name}</p>
                     <p className="text-xs text-muted">
-                      {item.size} · {item.color} · Qty {item.quantity}
+                      {customisationSummary(item)} · Qty {item.quantity}
                     </p>
                   </div>
                   <p className="text-sm font-medium">{formatPrice(item.price * item.quantity)}</p>

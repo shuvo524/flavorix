@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Check, Package, PackageSearch, X } from "lucide-react";
 import type { Order, OrderStatus } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
+import { customisationSummary } from "@/lib/food-pricing";
 import { ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS } from "@/lib/orders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -235,7 +236,7 @@ export default function TrackOrderPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-ink">{item.name}</span>
                     <span className="block text-xs text-muted">
-                      {item.size} · {item.color} · Qty {item.quantity}
+                      {customisationSummary(item)} · Qty {item.quantity}
                     </span>
                   </span>
                   <span className="shrink-0 text-sm font-semibold text-ink">

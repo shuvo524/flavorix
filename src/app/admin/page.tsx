@@ -49,7 +49,7 @@ export default async function AdminOverviewPage() {
         <StatCard label="Total revenue" value={formatPrice(stats.revenue)} icon={TrendingUp} href="/admin/analytics" />
         <StatCard label="Total orders" value={String(stats.orders)} icon={ShoppingBag} href="/admin/orders" />
         <StatCard label="Customers" value={String(stats.customers)} icon={Users} href="/admin/customers" />
-        <StatCard label="Products" value={String(stats.products)} icon={Package} href="/admin/products" />
+        <StatCard label="Foods" value={String(stats.products)} icon={Package} href="/admin/products" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
@@ -100,11 +100,11 @@ export default async function AdminOverviewPage() {
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold">Best sellers</h2>
             <Button variant="outline" size="sm" asChild>
-              <Link href="/admin/products">Products</Link>
+              <Link href="/admin/products">Foods</Link>
             </Button>
           </div>
           {stats.bestSellers.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted">No products yet.</p>
+            <p className="py-6 text-center text-sm text-muted">No foods yet.</p>
           ) : (
             <ul className="divide-y divide-line">
               {stats.bestSellers.map((product) => (

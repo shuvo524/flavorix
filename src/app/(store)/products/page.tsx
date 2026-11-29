@@ -55,7 +55,6 @@ async function ProductsContent({ searchParams }: ProductsPageProps) {
   const filters: ProductFilters = {
     category: first(params.category),
     size: first(params.size),
-    color: first(params.color),
     minPrice: minPrice && !Number.isNaN(Number(minPrice)) ? Number(minPrice) : undefined,
     maxPrice: maxPrice && !Number.isNaN(Number(maxPrice)) ? Number(maxPrice) : undefined,
     inStock: first(params.inStock) === "1" ? true : undefined,
@@ -78,7 +77,6 @@ async function ProductsContent({ searchParams }: ProductsPageProps) {
       totalPages={totalPages}
       categories={categories}
       sizes={options.sizes}
-      colors={options.colors}
     />
   );
 }

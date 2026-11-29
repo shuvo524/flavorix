@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  CalendarCheck,
   FolderTree,
   LayoutDashboard,
   LogOut,
@@ -12,6 +13,7 @@ import {
   Menu,
   Package,
   ShoppingBag,
+  Star,
   Store,
   Users,
 } from "lucide-react";
@@ -23,7 +25,9 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/admin/products", label: "Products", icon: Package, exact: false },
+  { href: "/admin/products", label: "Foods", icon: Package, exact: false },
+  { href: "/admin/reservations", label: "Reservations", icon: CalendarCheck, exact: false },
+  { href: "/admin/reviews", label: "Reviews", icon: Star, exact: false },
   { href: "/admin/categories", label: "Categories", icon: FolderTree, exact: false },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag, exact: false },
   { href: "/admin/customers", label: "Customers", icon: Users, exact: false },

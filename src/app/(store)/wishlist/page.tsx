@@ -6,6 +6,7 @@ import { Heart, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import type { Product } from "@/lib/types";
 import { useCartStore, useWishlistStore } from "@/lib/stores";
+import { defaultSpiceLevel, unitPrice } from "@/lib/food-pricing";
 import { fetchAllProducts } from "@/components/store/client-api";
 import { ProductCard } from "@/components/store/product-card";
 import { Button } from "@/components/ui/button";
@@ -42,14 +43,16 @@ export default function WishlistPage() {
 
   const moveToCart = (product: Product) => {
     if (product.stock <= 0) return;
+    const portion = product.sizes[0] ?? "Regular";
     addItem({
       productId: product.id,
       slug: product.slug,
       name: product.name,
       image: product.images[0] ?? "",
-      price: product.price,
-      size: product.sizes[0] ?? "One Size",
-      color: product.colors[0] ?? "Default",
+      price: unitPrice(product, portion, []),
+      size: portion,
+      ...(defaultSpiceLevel(product) ? { spiceLevel: defaultSpiceLevel(product) } : {}),
+      extras: [],
       quantity: 1,
     });
     toggleWishlist(product.id);

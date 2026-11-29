@@ -51,6 +51,25 @@ const INDEXES: IndexSpec[] = [
   { collection: COLLECTIONS.categories, keys: { slug: 1 }, options: { unique: true, name: "slug_unique" } },
   // Coupons — checkout validates by code.
   { collection: COLLECTIONS.coupons, keys: { code: 1 }, options: { unique: true, name: "code_unique" } },
+  // Reservations — availability check counts a date + time slot.
+  { collection: COLLECTIONS.reservations, keys: { date: 1, time: 1 }, options: { name: "date_time" } },
+  // Reservations — "my reservations" list, newest first.
+  { collection: COLLECTIONS.reservations, keys: { userId: 1, createdAt: -1 }, options: { name: "userId_createdAt" } },
+  // Reviews — food detail page lists a food's reviews, newest first.
+  { collection: COLLECTIONS.reviews, keys: { productId: 1, createdAt: -1 }, options: { name: "productId_createdAt" } },
+  // Reviews — one review per customer per food. Partial: legacy seed
+  // reviews have no userId, and a unique index would treat every
+  // missing userId as the same null value and fail. Only documents
+  // WITH a userId take part in the uniqueness rule.
+  {
+    collection: COLLECTIONS.reviews,
+    keys: { productId: 1, userId: 1 },
+    options: {
+      unique: true,
+      name: "product_user_unique",
+      partialFilterExpression: { userId: { $exists: true } },
+    } as { unique?: boolean; name: string; partialFilterExpression?: Record<string, unknown> },
+  },
 ];
 
 /**

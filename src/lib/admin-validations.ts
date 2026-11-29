@@ -27,11 +27,22 @@ export const productSchema = z.object({
   category: z.string().trim().min(1, "Category is required"),
   audience: audienceSchema,
   images: z.array(z.string().trim().min(1)).min(1, "At least one image is required"),
-  sizes: z.array(z.string().trim().min(1)).min(1, "At least one size is required"),
-  colors: z.array(z.string().trim().min(1)).min(1, "At least one colour is required"),
+  sizes: z.array(z.string().trim().min(1)).min(1, "At least one portion is required"),
+  largePriceDelta: z.number().min(0).optional(),
+  spiceLevels: z.array(z.enum(["mild", "medium", "hot"])).max(3).optional(),
+  extras: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(60),
+        label: z.string().trim().min(1).max(100),
+        price: z.number().min(0),
+      }),
+    )
+    .max(10)
+    .optional(),
+  prepTimeMinutes: z.number().int().min(1).max(240).optional(),
   stock: z.number().int("Stock must be a whole number").min(0, "Stock cannot be negative"),
   sku: z.string().trim().min(1, "SKU is required").max(60),
-  fabric: z.string().trim().max(200).optional(),
   careInstructions: z.string().trim().max(1000).optional(),
   tags: z.array(z.string().trim().min(1)).default([]),
   isNew: z.boolean().default(false),

@@ -28,7 +28,6 @@ export interface ProductFilters {
   minPrice?: number;
   maxPrice?: number;
   size?: string;
-  color?: string;
   inStock?: boolean;
   isNew?: boolean;
   isBestSeller?: boolean;
@@ -61,7 +60,6 @@ export const getProducts = unstable_cache(
       if (filters.maxPrice !== undefined) (query.price as Record<string, number>).$lte = filters.maxPrice;
     }
     if (filters.size) query.sizes = filters.size;
-    if (filters.color) query.colors = filters.color;
     if (filters.inStock) query.stock = { $gt: 0 };
     if (filters.isNew) query.isNew = true;
     if (filters.isBestSeller) query.isBestSeller = true;

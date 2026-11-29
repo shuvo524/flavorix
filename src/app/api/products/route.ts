@@ -20,7 +20,7 @@ function flagParam(value: string | null): true | undefined {
 
 /**
  * GET /api/products
- * Query params: audience, category, q, minPrice, maxPrice, size, color,
+ * Query params: audience, category, q, minPrice, maxPrice, size,
  * inStock, isNew, isBestSeller, isTrending, isFeatured, sort, page,
  * pageSize — plus `ids` (comma-separated product ids, used by the
  * wishlist page to fetch saved products in one call).
@@ -66,7 +66,6 @@ export async function GET(req: NextRequest) {
     minPrice: numParam(sp.get("minPrice")),
     maxPrice: numParam(sp.get("maxPrice")),
     size: sp.get("size") ?? undefined,
-    color: sp.get("color") ?? undefined,
     inStock: flagParam(sp.get("inStock")),
     isNew: flagParam(sp.get("isNew")),
     isBestSeller: flagParam(sp.get("isBestSeller")),

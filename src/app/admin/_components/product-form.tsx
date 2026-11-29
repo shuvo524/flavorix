@@ -22,44 +22,9 @@ import {
 } from "@/components/ui/select-tabs";
 import { ImageUploader } from "./image-uploader";
 
-const SIZE_OPTIONS = [
-  "XS",
-  "S",
-  "M",
-  "L",
-  "XL",
-  "XXL",
-  "2-3Y",
-  "4-5Y",
-  "6-7Y",
-  "8-9Y",
-  "36",
-  "37",
-  "38",
-  "39",
-  "40",
-  "41",
-  "42",
-  "Free size",
-];
+const PORTION_OPTIONS = ["Regular", "Large"];
 
-const COLOR_PRESETS = [
-  "Black",
-  "White",
-  "Navy",
-  "Beige",
-  "Brown",
-  "Gray",
-  "Blue",
-  "Red",
-  "Green",
-  "Yellow",
-  "Pink",
-  "Lavender",
-  "Teal",
-  "Olive",
-  "Maroon",
-];
+const SPICE_OPTIONS = ["mild", "medium", "hot"] as const;
 
 const FLAG_FIELDS = [
   { key: "isNew", label: "New arrival" },
@@ -82,7 +47,8 @@ export function ProductForm({
 }) {
   const router = useRouter();
   const [slugTouched, setSlugTouched] = useState(Boolean(product));
-  const [colorInput, setColorInput] = useState("");
+  const [extraLabel, setExtraLabel] = useState("");
+  const [extraPrice, setExtraPrice] = useState("");
   const [saving, setSaving] = useState(false);
 
   const {
@@ -105,10 +71,12 @@ export function ProductForm({
           audience: product.audience,
           images: product.images,
           sizes: product.sizes,
-          colors: product.colors,
+          largePriceDelta: product.largePriceDelta,
+          spiceLevels: product.spiceLevels ?? [],
+          extras: product.extras ?? [],
+          prepTimeMinutes: product.prepTimeMinutes,
           stock: product.stock,
           sku: product.sku,
-          fabric: product.fabric ?? "",
           careInstructions: product.careInstructions ?? "",
           tags: product.tags,
           isNew: product.isNew ?? false,
@@ -126,10 +94,12 @@ export function ProductForm({
           audience: "unisex",
           images: [],
           sizes: [],
-          colors: [],
+          largePriceDelta: undefined,
+          spiceLevels: [],
+          extras: [],
+          prepTimeMinutes: undefined,
           stock: 0,
           sku: "",
-          fabric: "",
           careInstructions: "",
           tags: [],
           isNew: false,
@@ -141,18 +111,23 @@ export function ProductForm({
 
   const images = watch("images");
   const sizes = watch("sizes");
-  const colors = watch("colors");
+  const spiceLevels = watch("spiceLevels") ?? [];
+  const extras = watch("extras") ?? [];
   const tags = watch("tags") ?? [];
 
   function toggle(list: string[], item: string): string[] {
     return list.includes(item) ? list.filter((v) => v !== item) : [...list, item];
   }
 
-  function addColor() {
-    const value = colorInput.trim();
-    if (!value) return;
-    if (!colors.includes(value)) setValue("colors", [...colors, value], { shouldValidate: true });
-    setColorInput("");
+  function addExtra() {
+    const label = extraLabel.trim();
+    const price = Number(extraPrice);
+    if (!label || Number.isNaN(price) || price < 0) return;
+    const id = slugify(label) || `extra-${extras.length + 1}`;
+    if (extras.some((e) => e.id === id)) return;
+    setValue("extras", [...extras, { id, label, price }], { shouldValidate: true });
+    setExtraLabel("");
+    setExtraPrice("");
   }
 
   async function onSubmit(values: ProductFormValues) {
@@ -171,11 +146,11 @@ export function ProductForm({
         const msg =
           data && typeof data === "object" && "error" in data && typeof data.error === "string"
             ? data.error
-            : "Could not save the product.";
+            : "Could not save the food.";
         toast.error(msg);
         return;
       }
-      toast.success(product ? "Product updated." : "Product created.");
+      toast.success(product ? "Food updated." : "Food created.");
       router.push("/admin/products");
       router.refresh();
     } catch {
@@ -192,10 +167,10 @@ export function ProductForm({
         <h2 className="mb-4 text-base font-semibold">Basics</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <Label htmlFor="name">Product name *</Label>
+            <Label htmlFor="name">Food name *</Label>
             <Input
               id="name"
-              placeholder="e.g. Heavyweight Winter Hoodie"
+              placeholder="e.g. Classic Burger"
               {...register("name", {
                 onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
                   if (!slugTouched) setValue("slug", slugify(e.target.value), { shouldValidate: true });
@@ -208,7 +183,7 @@ export function ProductForm({
             <Label htmlFor="slug">Slug *</Label>
             <Input
               id="slug"
-              placeholder="heavyweight-winter-hoodie"
+              placeholder="classic-burger"
               {...register("slug", { onChange: () => setSlugTouched(true) })}
             />
             <FieldError message={errors.slug?.message} />
@@ -218,14 +193,14 @@ export function ProductForm({
             <Textarea
               id="description"
               rows={4}
-              placeholder="Fabric, fit, feel — what makes this piece worth buying?"
+              placeholder="Taste, ingredients — what makes this dish worth ordering?"
               {...register("description")}
             />
             <FieldError message={errors.description?.message} />
           </div>
           <div>
             <Label htmlFor="sku">SKU *</Label>
-            <Input id="sku" placeholder="VL-HOODIE-001" {...register("sku")} />
+            <Input id="sku" placeholder="FL-BURGER-001" {...register("sku")} />
             <FieldError message={errors.sku?.message} />
           </div>
           <div>
@@ -276,6 +251,35 @@ export function ProductForm({
             <Label htmlFor="stock">Stock *</Label>
             <Input id="stock" type="number" min={0} step={1} {...register("stock", { valueAsNumber: true })} />
             <FieldError message={errors.stock?.message} />
+          </div>
+          <div>
+            <Label htmlFor="largePriceDelta">Large portion extra (৳)</Label>
+            <Input
+              id="largePriceDelta"
+              type="number"
+              min={0}
+              step={1}
+              placeholder="Default 80"
+              {...register("largePriceDelta", {
+                setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
+              })}
+            />
+            <FieldError message={errors.largePriceDelta?.message} />
+          </div>
+          <div>
+            <Label htmlFor="prepTimeMinutes">Prep time (minutes)</Label>
+            <Input
+              id="prepTimeMinutes"
+              type="number"
+              min={1}
+              max={240}
+              step={1}
+              placeholder="e.g. 15"
+              {...register("prepTimeMinutes", {
+                setValueAs: (v: string) => (v === "" ? undefined : Number(v)),
+              })}
+            />
+            <FieldError message={errors.prepTimeMinutes?.message} />
           </div>
         </div>
       </section>
@@ -328,21 +332,16 @@ export function ProductForm({
             <FieldError message={errors.audience?.message} />
           </div>
           <div>
-            <Label htmlFor="fabric">Fabric</Label>
-            <Input id="fabric" placeholder="e.g. Heavy cotton fleece, 320 GSM" {...register("fabric")} />
-            <FieldError message={errors.fabric?.message} />
-          </div>
-          <div>
-            <Label htmlFor="careInstructions">Care instructions</Label>
-            <Input id="careInstructions" placeholder="e.g. Machine wash cold" {...register("careInstructions")} />
+            <Label htmlFor="careInstructions">Serving note</Label>
+            <Input id="careInstructions" placeholder="e.g. Best enjoyed fresh and hot" {...register("careInstructions")} />
             <FieldError message={errors.careInstructions?.message} />
           </div>
         </div>
 
         <div className="mt-5">
-          <p className="mb-2 text-sm font-medium">Sizes *</p>
+          <p className="mb-2 text-sm font-medium">Portions *</p>
           <div className="flex flex-wrap gap-2">
-            {SIZE_OPTIONS.map((size) => {
+            {PORTION_OPTIONS.map((size) => {
               const active = sizes.includes(size);
               return (
                 <button
@@ -364,64 +363,95 @@ export function ProductForm({
         </div>
 
         <div className="mt-5">
-          <p className="mb-2 text-sm font-medium">Colours *</p>
+          <p className="mb-2 text-sm font-medium">Spice levels</p>
+          <p className="mb-2 text-xs text-muted">
+            Leave all off for foods that are not spicy (drinks, desserts, coffee).
+          </p>
           <div className="flex flex-wrap gap-2">
-            {COLOR_PRESETS.map((color) => {
-              const active = colors.includes(color);
+            {SPICE_OPTIONS.map((level) => {
+              const active = spiceLevels.includes(level);
               return (
                 <button
-                  key={color}
+                  key={level}
                   type="button"
-                  onClick={() => setValue("colors", toggle(colors, color), { shouldValidate: true })}
+                  onClick={() =>
+                    setValue(
+                      "spiceLevels",
+                      toggle(spiceLevels, level) as ("mild" | "medium" | "hot")[],
+                      { shouldValidate: true },
+                    )
+                  }
                   aria-pressed={active}
                   className={cn(
-                    "min-h-10 rounded-md border px-3 text-sm font-medium transition-colors",
+                    "min-h-10 rounded-md border px-3 text-sm font-medium capitalize transition-colors",
                     active ? "border-accent bg-accent text-black" : "border-line bg-card text-ink hover:border-accent",
                   )}
                 >
-                  {color}
+                  {level}
                 </button>
               );
             })}
           </div>
-          <div className="mt-3 flex max-w-xs gap-2">
+          <FieldError message={errors.spiceLevels?.message} />
+        </div>
+
+        <div className="mt-5">
+          <p className="mb-2 text-sm font-medium">Extras (paid add-ons)</p>
+          <div className="flex max-w-md gap-2">
             <Input
-              placeholder="Add a custom colour"
-              value={colorInput}
-              onChange={(e) => setColorInput(e.target.value)}
+              placeholder="Extra name, e.g. Extra Cheese"
+              value={extraLabel}
+              onChange={(e) => setExtraLabel(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  addColor();
+                  addExtra();
                 }
               }}
             />
-            <Button type="button" variant="outline" onClick={addColor} aria-label="Add colour">
+            <Input
+              placeholder="৳"
+              type="number"
+              min={0}
+              className="w-24"
+              value={extraPrice}
+              onChange={(e) => setExtraPrice(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addExtra();
+                }
+              }}
+            />
+            <Button type="button" variant="outline" onClick={addExtra} aria-label="Add extra">
               <Plus className="h-4 w-4" aria-hidden />
             </Button>
           </div>
-          {colors.filter((c) => !COLOR_PRESETS.includes(c)).length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {colors
-                .filter((c) => !COLOR_PRESETS.includes(c))
-                .map((color) => (
-                  <span
-                    key={color}
-                    className="inline-flex items-center gap-1 rounded-md border border-accent bg-night px-2 py-1 text-xs font-medium text-white"
-                  >
-                    {color}
-                    <button
-                      type="button"
-                      onClick={() => setValue("colors", colors.filter((c) => c !== color), { shouldValidate: true })}
-                      aria-label={`Remove colour ${color}`}
-                    >
-                      <X className="h-3 w-3" aria-hidden />
-                    </button>
+          {extras.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {extras.map((extra) => (
+                <li
+                  key={extra.id}
+                  className="flex max-w-md items-center justify-between rounded-md border border-line bg-paper px-3 py-2 text-sm"
+                >
+                  <span>
+                    {extra.label} <span className="text-muted">+৳{extra.price}</span>
                   </span>
-                ))}
-            </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setValue("extras", extras.filter((e) => e.id !== extra.id), { shouldValidate: true })
+                    }
+                    aria-label={`Remove extra ${extra.label}`}
+                    className="rounded p-1 text-muted hover:text-error"
+                  >
+                    <X className="h-4 w-4" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
-          <FieldError message={errors.colors?.message} />
+          <FieldError message={errors.extras?.message} />
         </div>
 
         <div className="mt-5">
@@ -450,7 +480,7 @@ export function ProductForm({
       <div className="flex flex-wrap gap-3">
         <Button type="submit" size="lg" disabled={saving}>
           {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-          {saving ? "Saving…" : product ? "Save changes" : "Create product"}
+          {saving ? "Saving…" : product ? "Save changes" : "Create food"}
         </Button>
         <Button type="button" variant="outline" size="lg" onClick={() => router.push("/admin/products")}>
           Cancel

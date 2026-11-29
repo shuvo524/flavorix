@@ -6,7 +6,8 @@ import { deliveryChargeFor, generateOrderNumber } from "@/lib/orders";
 import { nextSequence } from "@/lib/counters";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { formatPrice } from "@/lib/format";
-import type { Coupon, Order, OrderItem, Product, ProductVariant } from "@/lib/types";
+import type { Coupon, Order, OrderItem, Product } from "@/lib/types";
+import { isSpiceLevelValid, resolveExtras, unitPrice } from "@/lib/food-pricing";
 
 export const dynamic = "force-dynamic";
 
@@ -27,10 +28,12 @@ export async function GET() {
 
 /**
  * POST /api/orders — create an order (guest checkout allowed).
- * Body: checkoutSchema fields + items: [{ productId, size, color, quantity }].
- * The server re-validates every item's price and stock from the database,
- * re-validates the coupon, computes subtotal/delivery/discount/total, and
- * decrements stock. Client-supplied prices or totals are never used.
+ * Body: checkoutSchema fields + items: [{ productId, size (portion),
+ *   spiceLevel?, extras? (ids), quantity }].
+ * The server re-validates every item's price (portion + extras) and
+ * stock from the database, re-validates the coupon, computes
+ * subtotal/delivery/discount/total, and decrements stock.
+ * Client-supplied prices or totals are never used.
  *
  * Success (COD/bKash/Nagad): 201 { needsPayment: false, orderId,
  *   orderNumber, order }.
@@ -59,7 +62,7 @@ export async function POST(req: NextRequest) {
 
   const productsCol = await getCollection(COLLECTIONS.products);
   const orderItems: OrderItem[] = [];
-  const stockDecrements: { oid: NonNullable<ReturnType<typeof toObjectId>>; variant?: ProductVariant; quantity: number }[] = [];
+  const stockDecrements: { oid: NonNullable<ReturnType<typeof toObjectId>>; quantity: number }[] = [];
   let subtotal = 0;
 
   for (const item of data.items) {
@@ -67,23 +70,33 @@ export async function POST(req: NextRequest) {
     const doc = oid ? await productsCol.findOne({ _id: oid }) : null;
     if (!doc) {
       return NextResponse.json(
-        { error: "One of the products in your cart is no longer available." },
+        { error: "One of the foods in your cart is no longer available." },
         { status: 400 },
       );
     }
     const product = toClient(doc) as unknown as Product;
-    if (!product.sizes.includes(item.size) || !product.colors.includes(item.color)) {
+    if (!product.sizes.includes(item.size)) {
       return NextResponse.json(
-        { error: `${product.name}: the selected size or colour is no longer available.` },
+        { error: `${product.name}: the selected portion is no longer available.` },
         { status: 400 },
       );
     }
-    let stock = product.stock;
-    let variant: ProductVariant | undefined;
-    if (product.variants && product.variants.length > 0) {
-      variant = product.variants.find((v) => v.size === item.size && v.color === item.color);
-      stock = variant ? variant.stock : 0;
+    if (!isSpiceLevelValid(product, item.spiceLevel)) {
+      return NextResponse.json(
+        { error: `${product.name}: the selected spice level is no longer available.` },
+        { status: 400 },
+      );
     }
+    const extras = resolveExtras(product, item.extras);
+    if (extras === null) {
+      return NextResponse.json(
+        { error: `${product.name}: one of the selected extras is no longer available.` },
+        { status: 400 },
+      );
+    }
+    // Server-computed unit price: base + Large-portion delta + extras.
+    const price = unitPrice(product, item.size, extras);
+    const stock = product.stock;
     if (stock < item.quantity) {
       return NextResponse.json(
         {
@@ -96,19 +109,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    subtotal += product.price * item.quantity;
+    subtotal += price * item.quantity;
     orderItems.push({
       productId: product.id,
       slug: product.slug,
       name: product.name,
       image: product.images[0] ?? "",
-      price: product.price,
+      price,
       size: item.size,
-      color: item.color,
+      ...(item.spiceLevel ? { spiceLevel: item.spiceLevel } : {}),
+      extras,
       quantity: item.quantity,
     });
     // `oid` is non-null here (doc was found via it).
-    stockDecrements.push({ oid: oid as NonNullable<typeof oid>, variant, quantity: item.quantity });
+    stockDecrements.push({ oid: oid as NonNullable<typeof oid>, quantity: item.quantity });
   }
 
   // Coupon — validated again server-side, never trusted from the client.
@@ -208,39 +222,11 @@ export async function POST(req: NextRequest) {
       stockFailed = true;
       break;
     }
-    if (dec.variant) {
-      const v = await productsCol.updateOne(
-        {
-          _id: dec.oid,
-          variants: {
-            $elemMatch: {
-              size: dec.variant.size,
-              color: dec.variant.color,
-              stock: { $gte: dec.quantity },
-            },
-          },
-        },
-        { $inc: { "variants.$.stock": -dec.quantity } },
-      );
-      if (v.modifiedCount === 0) {
-        // Variant ran out between the check and now — undo the top-level
-        // decrement for this item, then fail the order below.
-        await productsCol.updateOne({ _id: dec.oid }, { $inc: { stock: dec.quantity } });
-        stockFailed = true;
-        break;
-      }
-    }
     applied.push(dec);
   }
   if (stockFailed) {
     for (const dec of applied) {
       await productsCol.updateOne({ _id: dec.oid }, { $inc: { stock: dec.quantity } });
-      if (dec.variant) {
-        await productsCol.updateOne(
-          { _id: dec.oid, "variants.size": dec.variant.size, "variants.color": dec.variant.color },
-          { $inc: { "variants.$.stock": dec.quantity } },
-        );
-      }
     }
     await ordersCol.deleteOne({ _id: result.insertedId });
     return NextResponse.json(

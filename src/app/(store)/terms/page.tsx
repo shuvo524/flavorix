@@ -15,7 +15,7 @@ const SECTIONS: { heading: string; body: string[] }[] = [
   {
     heading: "2. Products & Prices",
     body: [
-      "We work hard to show accurate photos, descriptions and prices. Colours may vary slightly between screens and real fabric. Prices are in Bangladeshi Taka (BDT) and include all applicable taxes. Prices may change; the price at checkout is the price you pay.",
+      "We work hard to show accurate photos, descriptions and prices. Food presentation may vary slightly from the photos. Prices are in Bangladeshi Taka (BDT) and include all applicable taxes. Prices may change; the price at checkout is the price you pay.",
       "If a product becomes unavailable after you order, we will contact you promptly to offer a replacement or a full refund.",
     ],
   },

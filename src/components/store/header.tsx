@@ -46,6 +46,7 @@ function dismissAnnouncement() {
 const DESKTOP_NAV = [
   { label: "Home", href: "/" },
   { label: "Menu", href: "/menu" },
+  { label: "Reserve a Table", href: "/reservations" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];
@@ -63,6 +64,7 @@ const COLLECTION_LINKS = [
 const MOBILE_NAV = [
   { label: "Home", href: "/" },
   { label: "Menu", href: "/menu" },
+  { label: "Reserve a Table", href: "/reservations" },
   { label: "Burgers", href: "/products?category=burgers" },
   { label: "Pizza", href: "/products?category=pizza" },
   { label: "Best Sellers", href: "/collections/best-sellers" },

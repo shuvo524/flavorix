@@ -8,6 +8,7 @@ import { getCollection, COLLECTIONS, toClient, toObjectId } from "@/lib/db";
 import { formatPrice } from "@/lib/format";
 import { CANCELLABLE_STATUSES, ORDER_STATUS_LABELS, PAYMENT_METHOD_LABELS } from "@/lib/orders";
 import type { Order } from "@/lib/types";
+import { customisationSummary } from "@/lib/food-pricing";
 import { OrderStatusBadge } from "../order-status-badge";
 import { CancelOrderButton } from "./cancel-order-button";
 
@@ -66,8 +67,8 @@ export default async function AccountOrderDetailsPage({
           <section className="rounded-lg border border-line bg-card p-5 sm:p-6">
             <h2 className="text-base font-semibold">Items</h2>
             <ul className="mt-4 space-y-4">
-              {order.items.map((item) => (
-                <li key={`${item.productId}-${item.size}-${item.color}`} className="flex gap-3">
+              {order.items.map((item, i) => (
+                <li key={`${item.productId}-${item.size}-${i}`} className="flex gap-3">
                   <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-md bg-paper">
                     {item.image && (
                       <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" />
@@ -80,7 +81,7 @@ export default async function AccountOrderDetailsPage({
                       </Link>
                     </p>
                     <p className="text-xs text-muted">
-                      {item.size} · {item.color} · Qty {item.quantity}
+                      {customisationSummary(item)} · Qty {item.quantity}
                     </p>
                     <p className="mt-1 text-sm">{formatPrice(item.price)} each</p>
                   </div>

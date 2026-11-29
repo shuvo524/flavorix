@@ -13,7 +13,6 @@ import { Label } from "@/components/ui/label-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select-tabs";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ProductCard } from "@/components/store/product-card";
-import { ColorDot } from "@/components/store/color-dot";
 import { cn } from "@/lib/utils";
 
 export type SortValue = "featured" | "newest" | "price-asc" | "price-desc" | "best-selling";
@@ -40,7 +39,6 @@ interface ProductListingProps {
   totalPages: number;
   categories: Category[];
   sizes: string[];
-  colors: string[];
   /** Preset filters from a collection page (e.g. audience=men) — kept in every URL. */
   baseParams?: Record<string, string>;
   /** Hide the category filter (collection pages already scope the list). */
@@ -61,7 +59,6 @@ export function ProductListing({
   totalPages,
   categories,
   sizes,
-  colors,
   baseParams = {},
   showCategoryFilter = true,
   emptyTitle = "No products found",
@@ -78,7 +75,6 @@ export function ProductListing({
     return {
       category: searchParams.get("category") ?? "",
       size: searchParams.get("size") ?? "",
-      color: searchParams.get("color") ?? "",
       minPrice: searchParams.get("minPrice") ?? "",
       maxPrice: searchParams.get("maxPrice") ?? "",
       inStock: searchParams.get("inStock") === "1",
@@ -89,7 +85,6 @@ export function ProductListing({
   const activeFilterCount = [
     current.category,
     current.size,
-    current.color,
     current.minPrice,
     current.maxPrice,
     current.inStock ? "1" : "",
@@ -245,34 +240,6 @@ export function ProductListing({
                   )}
                 >
                   {size}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-      )}
-
-      {colors.length > 0 && (
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold text-ink">Colour</legend>
-          <div className="flex flex-wrap gap-2">
-            {colors.map((color) => {
-              const active = current.color === color;
-              return (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => navigate({ color: active ? null : color })}
-                  aria-pressed={active}
-                  aria-label={`Filter by colour ${color}`}
-                  title={color}
-                  className={cn(
-                    "flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs transition",
-                    active ? "border-accent bg-paper font-semibold" : "border-line bg-card hover:border-accent",
-                  )}
-                >
-                  <ColorDot color={color} selected={active} />
-                  {color}
                 </button>
               );
             })}

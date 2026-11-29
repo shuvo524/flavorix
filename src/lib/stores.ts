@@ -2,23 +2,34 @@
  * Cart + wishlist state (Zustand, persisted to localStorage for guests).
  * Prices are display-only here — checkout re-validates price and stock
  * server-side via POST /api/cart/validate before an order is placed.
+ * Cart lines are keyed by food + portion + spice level + extras, so
+ * the same food with different customisations stays on separate lines.
  */
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { CartItem } from "./types";
+import { cartLineKey } from "./food-pricing";
 
 interface CartState {
   items: CartItem[];
   addItem: (item: CartItem) => void;
-  removeItem: (productId: string, size: string, color: string) => void;
-  updateQuantity: (productId: string, size: string, color: string, quantity: number) => void;
+  removeItem: (productId: string, portion: string, spiceLevel?: string, extrasKey?: string) => void;
+  updateQuantity: (productId: string, portion: string, spiceLevel?: string, extrasKey?: string, quantity?: number) => void;
   clear: () => void;
   count: () => number;
   subtotal: () => number;
 }
 
-const keyOf = (i: Pick<CartItem, "productId" | "size" | "color">) =>
-  `${i.productId}::${i.size}::${i.color}`;
+const keyOf = (i: CartItem) =>
+  cartLineKey(i.productId, i.size, i.spiceLevel, i.extras);
+
+/** Rebuild a cart line's key from the parts callers pass around. */
+const keyFromParts = (
+  productId: string,
+  portion: string,
+  spiceLevel?: string,
+  extrasKey?: string,
+) => `${productId}::${portion}::${spiceLevel ?? ""}::${extrasKey ?? ""}`;
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -36,17 +47,23 @@ export const useCartStore = create<CartState>()(
           }
           return { items: [...s.items, item] };
         }),
-      removeItem: (productId, size, color) =>
+      removeItem: (productId, portion, spiceLevel, extrasKey) =>
         set((s) => ({
-          items: s.items.filter((i) => keyOf(i) !== `${productId}::${size}::${color}`),
+          items: s.items.filter(
+            (i) => keyOf(i) !== keyFromParts(productId, portion, spiceLevel, extrasKey),
+          ),
         })),
-      updateQuantity: (productId, size, color, quantity) =>
+      updateQuantity: (productId, portion, spiceLevel, extrasKey, quantity = 0) =>
         set((s) => ({
           items:
             quantity <= 0
-              ? s.items.filter((i) => keyOf(i) !== `${productId}::${size}::${color}`)
+              ? s.items.filter(
+                  (i) => keyOf(i) !== keyFromParts(productId, portion, spiceLevel, extrasKey),
+                )
               : s.items.map((i) =>
-                  keyOf(i) === `${productId}::${size}::${color}` ? { ...i, quantity } : i,
+                  keyOf(i) === keyFromParts(productId, portion, spiceLevel, extrasKey)
+                    ? { ...i, quantity }
+                    : i,
                 ),
         })),
       clear: () => set({ items: [] }),
@@ -56,6 +73,11 @@ export const useCartStore = create<CartState>()(
     { name: "flavorix-cart" },
   ),
 );
+
+/** Extras part of a cart line key, for callers holding a CartItem. */
+export function extrasKeyOf(item: CartItem): string {
+  return (item.extras ?? []).map((e) => e.id).sort().join(",");
+}
 
 interface WishlistState {
   ids: string[];
