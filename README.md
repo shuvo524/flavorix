@@ -25,6 +25,45 @@ All Phase 2 code is done and verified locally (build passes, smoke-tested agains
 
 **Still to do (needs Shuvo in the morning):** run `npm run seed` against the Atlas `flavorix` database, upload images to Cloudinary (`npm run images:migrate`, then re-seed), set the Vercel env vars, `git push`, deploy to Vercel. SSLCommerz still has no credentials — sandbox placeholders only.
 
+## Morning steps for Shuvo (2026-11-30 — Phase 3 QA passed, ready to push)
+
+Do these in order. Everything below is copy-paste ready.
+
+1. Push from VS Code (do NOT push from the VM — SSH push fails there):
+```bash
+git push -u origin main
+```
+Repo: https://github.com/shuvo524/flavorix — first push, no commits exist on GitHub yet.
+
+2. On your PC, copy the env template and fill it in:
+```bash
+cp .env.example .env.local
+```
+Fill in `.env.local`:
+- `MONGODB_URI` — your Atlas connection string, database `flavorix` (reuse the VÉLORA cluster, new database name only).
+- `BETTER_AUTH_SECRET` — generate one: `openssl rand -base64 32` (locally use any random string; production must be a fresh random secret).
+- `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` — `http://localhost:3000` for local, then the live Vercel URL after deploy.
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` — reuse the `em8sueov` account.
+- SSLCommerz is optional for now — leave empty and checkout uses COD + bKash/Nagad. Add sandbox keys later to test card payment.
+
+3. Seed the Atlas database:
+```bash
+npm run seed
+```
+Demo admin: `admin@flavorix.com` / `Admin123`. Demo customer: `customer@flavorix.com` / `Customer123`.
+
+4. Upload the food photos to Cloudinary, then re-seed so image URLs point to Cloudinary:
+```bash
+npm run images:migrate
+npm run seed
+```
+
+5. Deploy on Vercel: import `shuvo524/flavorix`, set the SAME env vars from step 2 in Vercel (project settings → Environment Variables), deploy, then update `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` to the live domain and redeploy. Also update `brand.seo.siteUrl` in `src/config/brand.ts` to the live domain.
+
+6. Change both demo passwords right after first login (admin account page → password, or via the admin dashboard). Never use `Admin123` / `Customer123` on the live site.
+
+7. Quick live check: open the homepage, open `/products`, add a Classic Burger (Large + Extra Cheese = ৳479), place a COD test order, check it appears in `/admin/orders`, and confirm a table reservation works at `/reservations`.
+
 ## Quick start
 
 ### Prerequisites
