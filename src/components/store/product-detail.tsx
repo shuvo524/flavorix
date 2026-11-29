@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/label-badge";
 import { Button } from "@/components/ui/button";
 import { RatingStars } from "@/components/store/rating-stars";
 import { useMounted } from "@/components/store/use-mounted";
+import { EASE_OUT, RollingNumber } from "@/components/store/motion-kit";
 import { cn } from "@/lib/utils";
 
 const RECENTLY_VIEWED_KEY = "flavorix-recently-viewed";
@@ -117,9 +118,9 @@ export function ProductDetail({ product }: ProductDetailProps) {
   return (
     <div className="pb-24 lg:pb-0">
       <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
-        {/* Gallery */}
+        {/* Gallery — hover to zoom into the dish */}
         <div className="min-w-0">
-          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-line bg-card">
+          <div className="group relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-line bg-card">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={imageIndex}
@@ -134,7 +135,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                   alt={`${product.name} — photo ${imageIndex + 1}`}
                   fill
                   sizes="(max-width: 1024px) 100vw, 50vw"
-                  className="object-cover"
+                  className="object-cover transition-transform duration-500 ease-out group-hover:scale-110"
                   priority
                 />
               </motion.div>
@@ -229,20 +230,31 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 </legend>
               </div>
               <div className="flex flex-wrap gap-2">
-                {product.sizes.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setSize(s)}
-                    aria-pressed={size === s}
-                    className={cn(
-                      "min-h-10 min-w-11 rounded-md border px-3 text-sm font-medium transition",
-                      size === s ? "border-accent bg-accent text-black" : "border-line bg-card text-ink hover:border-accent",
-                    )}
-                  >
-                    {s}
-                  </button>
-                ))}
+                {product.sizes.map((s) => {
+                  const active = size === s;
+                  return (
+                    <motion.button
+                      key={s}
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => setSize(s)}
+                      aria-pressed={active}
+                      className={cn(
+                        "relative min-h-10 min-w-11 overflow-hidden rounded-md border px-3 text-sm font-medium transition-colors",
+                        active ? "border-accent text-black" : "border-line bg-card text-ink hover:border-accent",
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="portion-pill"
+                          transition={{ duration: 0.3, ease: EASE_OUT }}
+                          className="absolute inset-0 bg-accent"
+                        />
+                      )}
+                      <span className="relative">{s}</span>
+                    </motion.button>
+                  );
+                })}
               </div>
             </fieldset>
           )}
@@ -258,20 +270,31 @@ export function ProductDetail({ product }: ProductDetailProps) {
                 </legend>
               </div>
               <div className="flex flex-wrap gap-2">
-                {spiceLevels.map((level) => (
-                  <button
-                    key={level}
-                    type="button"
-                    onClick={() => setSpiceLevel(level)}
-                    aria-pressed={spiceLevel === level}
-                    className={cn(
-                      "min-h-10 min-w-11 rounded-md border px-3 text-sm font-medium capitalize transition",
-                      spiceLevel === level ? "border-accent bg-accent text-black" : "border-line bg-card text-ink hover:border-accent",
-                    )}
-                  >
-                    {level}
-                  </button>
-                ))}
+                {spiceLevels.map((level) => {
+                  const active = spiceLevel === level;
+                  return (
+                    <motion.button
+                      key={level}
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => setSpiceLevel(level)}
+                      aria-pressed={active}
+                      className={cn(
+                        "relative min-h-10 min-w-11 overflow-hidden rounded-md border px-3 text-sm font-medium capitalize transition-colors",
+                        active ? "border-accent text-black" : "border-line bg-card text-ink hover:border-accent",
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId="spice-pill"
+                          transition={{ duration: 0.3, ease: EASE_OUT }}
+                          className="absolute inset-0 bg-accent"
+                        />
+                      )}
+                      <span className="relative">{level}</span>
+                    </motion.button>
+                  );
+                })}
               </div>
             </fieldset>
           )}
@@ -447,19 +470,35 @@ export function ProductDetail({ product }: ProductDetailProps) {
         </div>
       </div>
 
-      {/* Sticky mobile Add to Cart bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card px-4 py-3 shadow-lift lg:hidden">
+      {/* Sticky mobile Add to Cart bar — live total (unit price × qty).
+          The page itself reserves bottom padding (see [slug]/page.tsx)
+          so this fixed bar never covers reviews or other content. */}
+      <motion.div
+        initial={{ y: 80 }}
+        animate={{ y: 0 }}
+        transition={{ duration: 0.45, ease: EASE_OUT, delay: 0.2 }}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 px-4 py-3 shadow-lift backdrop-blur lg:hidden"
+      >
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-ink">{product.name}</p>
-            <p className="text-base font-bold text-ink">{formatPrice(currentUnitPrice)}</p>
+            <p className="text-base font-bold text-ink">
+              <RollingNumber value={formatPrice(currentUnitPrice * quantity)} />
+              {quantity > 1 && (
+                <span className="ml-1.5 text-xs font-normal text-muted">
+                  ({formatPrice(currentUnitPrice)} × {quantity})
+                </span>
+              )}
+            </p>
           </div>
-          <Button type="button" disabled={outOfStock} onClick={addToCart} className="shrink-0">
-            <ShoppingBag className="h-4 w-4" />
-            {outOfStock ? "Out of Stock" : "Add to Cart"}
-          </Button>
+          <motion.div whileTap={{ scale: 0.95 }}>
+            <Button type="button" disabled={outOfStock} onClick={addToCart} className="shrink-0">
+              <ShoppingBag className="h-4 w-4" />
+              {outOfStock ? "Out of Stock" : "Add to Cart"}
+            </Button>
+          </motion.div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

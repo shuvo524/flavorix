@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart, ShoppingBag } from "lucide-react";
+import { motion } from "framer-motion";
+import { Check, Heart, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import type { Product } from "@/lib/types";
 import { useCartStore, useWishlistStore } from "@/lib/stores";
@@ -12,6 +14,7 @@ import { Badge } from "@/components/ui/label-badge";
 import { Button } from "@/components/ui/button";
 import { RatingStars } from "@/components/store/rating-stars";
 import { useMounted } from "@/components/store/use-mounted";
+import { Tilt } from "@/components/store/motion-kit";
 import { cn } from "@/lib/utils";
 
 interface ProductCardProps {
@@ -19,11 +22,20 @@ interface ProductCardProps {
 }
 
 /**
- * Product card: 3:4 image, badges, name, price + compare-at + discount,
- * rating, colour dots, wishlist heart and Quick Add (default size/colour).
+ * Food card: 3:4 image with 3D mouse tilt, badges, name, price +
+ * compare-at + discount, rating, prep time, wishlist heart and
+ * Quick Add (default portion/spice) with a success state.
  */
 export function ProductCard({ product }: ProductCardProps) {
   const mounted = useMounted();
+  const [added, setAdded] = useState(false);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimer.current) clearTimeout(addedTimer.current);
+    };
+  }, []);
 
   const addItem = useCartStore((s) => s.addItem);
   const wishlistIds = useWishlistStore((s) => s.ids);
@@ -50,6 +62,9 @@ export function ProductCard({ product }: ProductCardProps) {
       extras: [],
       quantity: 1,
     });
+    setAdded(true);
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setAdded(false), 1400);
     toast.success("Added to cart", { description: product.name });
   };
 
@@ -63,30 +78,40 @@ export function ProductCard({ product }: ProductCardProps) {
   };
 
   return (
-    <article className="group relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-line bg-card shadow-card transition-shadow hover:shadow-lift">
-      <Link href={`/products/${product.slug}`} className="relative block aspect-[3/4] w-full overflow-hidden bg-paper" aria-label={product.name}>
-        <Image
-          src={image}
-          alt={product.name}
-          fill
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-          className="object-cover transition-transform duration-300 group-hover:scale-105"
-          loading="lazy"
-        />
-        <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
-          {product.isNew && <Badge variant="default">New</Badge>}
-          {product.isBestSeller && <Badge variant="beige">Best Seller</Badge>}
-          {discount !== null && <Badge variant="error">-{discount}%</Badge>}
-          {outOfStock && <Badge variant="outline">Out of Stock</Badge>}
-        </div>
-      </Link>
+    <motion.article
+      whileHover={{ y: -5 }}
+      transition={{ type: "spring", stiffness: 320, damping: 22 }}
+      className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-card shadow-card transition-shadow hover:border-accent/40 hover:shadow-lift"
+    >
+      <Tilt max={7} className="relative block aspect-[3/4] w-full overflow-hidden bg-paper">
+        <Link
+          href={`/products/${product.slug}`}
+          className="absolute inset-0"
+          aria-label={product.name}
+        >
+          <Image
+            src={image}
+            alt={product.name}
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className="object-cover transition-transform duration-500 ease-out group-hover:scale-110"
+            loading="lazy"
+          />
+          <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
+            {product.isNew && <Badge variant="default">New</Badge>}
+            {product.isBestSeller && <Badge variant="beige">Best Seller</Badge>}
+            {discount !== null && <Badge variant="error">-{discount}%</Badge>}
+            {outOfStock && <Badge variant="outline">Out of Stock</Badge>}
+          </div>
+        </Link>
+      </Tilt>
 
       <button
         type="button"
         onClick={handleWishlist}
         aria-label={wished ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
         aria-pressed={wished}
-        className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-card/90 shadow-card transition hover:bg-card"
+        className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-card/90 shadow-card transition hover:scale-110 hover:bg-card"
       >
         <Heart className={cn("h-4 w-4", wished ? "fill-error text-error" : "text-ink")} />
       </button>
@@ -116,18 +141,31 @@ export function ProductCard({ product }: ProductCardProps) {
           )}
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-2 w-full"
-          disabled={outOfStock}
-          onClick={handleQuickAdd}
-        >
-          <ShoppingBag className="h-4 w-4" />
-          {outOfStock ? "Out of Stock" : "Quick Add"}
-        </Button>
+        <motion.div whileTap={{ scale: 0.97 }} className="mt-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className={cn(
+              "w-full transition-colors",
+              added && "border-accent bg-accent text-black hover:bg-accent",
+            )}
+            disabled={outOfStock}
+            onClick={handleQuickAdd}
+          >
+            {added ? (
+              <>
+                <Check className="h-4 w-4" /> Added
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="h-4 w-4" />
+                {outOfStock ? "Out of Stock" : "Quick Add"}
+              </>
+            )}
+          </Button>
+        </motion.div>
       </div>
-    </article>
+    </motion.article>
   );
 }

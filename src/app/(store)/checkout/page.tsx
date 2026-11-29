@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { motion, useReducedMotion } from "framer-motion";
 import { Copy, Loader2, Lock, Tag, Trash2 } from "lucide-react";
 import { useCartStore, extrasKeyOf } from "@/lib/stores";
 import { cartLineKey, customisationSummary } from "@/lib/food-pricing";
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label-badge";
 import { Skeleton } from "@/components/ui/label-badge";
+import { EASE_OUT, RollingNumber } from "@/components/store/motion-kit";
 
 /** One item as returned by POST /api/cart/validate. */
 interface ValidatedCartItem {
@@ -45,6 +47,7 @@ const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; hint: string }[] =
 ];
 
 export default function CheckoutPage() {
+  const reduceMotion = useReducedMotion();
   const router = useRouter();
   const items = useCartStore((s) => s.items);
   const addItem = useCartStore((s) => s.addItem);
@@ -315,7 +318,12 @@ export default function CheckoutPage() {
 
       <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_380px]">
-          <div className="space-y-6">
+          <motion.div
+            className="space-y-6"
+            initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: EASE_OUT }}
+          >
             {/* 1 — Customer information */}
             <section className="rounded-lg border border-line bg-card p-5 sm:p-6">
               <h2 className="text-base font-semibold">1. Customer information</h2>
@@ -478,10 +486,15 @@ export default function CheckoutPage() {
                 <p className="mt-2 text-xs text-error">{errors.paymentMethod.message}</p>
               )}
             </section>
-          </div>
+          </motion.div>
 
           {/* Order summary */}
-          <aside className="rounded-lg border border-line bg-card p-5 sm:p-6 lg:sticky lg:top-4">
+          <motion.aside
+            className="rounded-lg border border-line bg-card p-5 sm:p-6 lg:sticky lg:top-4"
+            initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.12, ease: EASE_OUT }}
+          >
             <h2 className="text-base font-semibold">Order summary</h2>
             <ul className="mt-4 space-y-4">
               {items.map((item) => (
@@ -553,7 +566,9 @@ export default function CheckoutPage() {
               </div>
               <div className="flex justify-between border-t border-line pt-2 text-base font-semibold">
                 <dt>Total</dt>
-                <dd>{formatPrice(total)}</dd>
+                <dd>
+                  <RollingNumber value={formatPrice(total)} />
+                </dd>
               </div>
             </dl>
 
@@ -564,14 +579,14 @@ export default function CheckoutPage() {
                 </>
               ) : (
                 <>
-                  <Lock /> Place Order · {formatPrice(total)}
+                  <Lock /> Place Order · <RollingNumber value={formatPrice(total)} />
                 </>
               )}
             </Button>
             <p className="mt-3 text-center text-xs text-muted">
               Prices and stock are verified once more before your order is placed.
             </p>
-          </aside>
+          </motion.aside>
         </div>
       </form>
     </div>

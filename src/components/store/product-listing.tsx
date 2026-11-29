@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, PackageSearch, SlidersHorizontal, X } from "lucide-react";
 import type { Category, Product } from "@/lib/types";
 import { formatPrice } from "@/lib/format";
@@ -13,6 +14,8 @@ import { Label } from "@/components/ui/label-badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select-tabs";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ProductCard } from "@/components/store/product-card";
+import { CategoryIcon } from "@/components/store/category-icons";
+import { EASE_OUT } from "@/components/store/motion-kit";
 import { cn } from "@/lib/utils";
 
 export type SortValue = "featured" | "newest" | "price-asc" | "price-desc" | "best-selling";
@@ -61,12 +64,13 @@ export function ProductListing({
   sizes,
   baseParams = {},
   showCategoryFilter = true,
-  emptyTitle = "No products found",
-  emptyDescription = "Try different filters, or browse the full collection.",
+  emptyTitle = "No foods found",
+  emptyDescription = "Try different filters, or browse the full menu.",
 }: ProductListingProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const reduceMotion = useReducedMotion();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [minInput, setMinInput] = useState(searchParams.get("minPrice") ?? "");
   const [maxInput, setMaxInput] = useState(searchParams.get("maxPrice") ?? "");
@@ -273,10 +277,65 @@ export function ProductListing({
       </aside>
 
       <div className="min-w-0 flex-1">
+        {/* Category pills with icons — animated active pill */}
+        {categories.length > 0 && (
+          <div
+            className="mb-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            role="tablist"
+            aria-label="Food categories"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!current.category}
+              onClick={() => navigate({ category: null })}
+              className={cn(
+                "relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+                !current.category ? "text-black" : "bg-card text-ink hover:text-accent",
+              )}
+            >
+              {!current.category && (
+                <motion.span
+                  layoutId="category-pill"
+                  transition={{ duration: 0.35, ease: EASE_OUT }}
+                  className="absolute inset-0 rounded-full bg-accent"
+                />
+              )}
+              <span className="relative">All Foods</span>
+            </button>
+            {categories.map((c) => {
+              const active = current.category === c.slug;
+              return (
+                <button
+                  key={c.slug}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => navigate({ category: active ? null : c.slug })}
+                  className={cn(
+                    "relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+                    active ? "text-black" : "bg-card text-ink hover:text-accent",
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="category-pill"
+                      transition={{ duration: 0.35, ease: EASE_OUT }}
+                      className="absolute inset-0 rounded-full bg-accent"
+                    />
+                  )}
+                  <CategoryIcon slug={c.slug} className="relative h-4 w-4" />
+                  <span className="relative">{c.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Toolbar */}
         <div className="mb-5 flex flex-wrap items-center gap-3">
           <p className="text-sm text-muted" role="status">
-            {total} {total === 1 ? "product" : "products"}
+            {total} {total === 1 ? "food" : "foods"}
           </p>
           <div className="ml-auto flex items-center gap-2">
             <Button
@@ -328,16 +387,27 @@ export function ProductListing({
                 </Button>
               )}
               <Button asChild>
-                <Link href="/products">Browse All Products</Link>
+                <Link href="/products">Browse All Foods</Link>
               </Button>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} />
-            ))}
-          </div>
+          <motion.div layout className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+            <AnimatePresence mode="popLayout">
+              {products.map((p) => (
+                <motion.div
+                  key={p.id}
+                  layout
+                  initial={reduceMotion ? false : { opacity: 0, scale: 0.92 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, scale: 0.92 }}
+                  transition={{ duration: 0.3, ease: EASE_OUT }}
+                >
+                  <ProductCard product={p} />
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
         )}
 
         {/* Pagination */}
@@ -399,7 +469,7 @@ export function ProductListing({
           </SheetHeader>
           {filterBody}
           <Button type="button" className="mt-6 w-full" onClick={() => setDrawerOpen(false)}>
-            Show {total} {total === 1 ? "product" : "products"}
+            Show {total} {total === 1 ? "food" : "foods"}
           </Button>
         </SheetContent>
       </Sheet>

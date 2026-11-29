@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CalendarCheck, Clock } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import { MAX_RESERVATION_GUESTS, RESERVATION_TIME_SLOTS, type Reservation } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label-badge";
+import { EASE_OUT, Reveal } from "@/components/store/motion-kit";
 
 /** Today's date in Dhaka (UTC+6), YYYY-MM-DD — the earliest bookable date. */
 function todayDhaka(): string {
@@ -22,6 +24,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function ReservationsPage() {
+  const reduceMotion = useReducedMotion();
   const { data: session } = useSession();
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -121,12 +124,15 @@ export default function ReservationsPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
-      <h1 className="font-display text-3xl font-bold text-ink">Reserve a Table</h1>
-      <p className="mt-1 text-sm text-muted">
-        Plan your visit for an unforgettable dining experience. No payment needed — pay at the
-        restaurant.
-      </p>
+      <Reveal>
+        <h1 className="font-display text-3xl font-bold text-ink">Reserve a Table</h1>
+        <p className="mt-1 text-sm text-muted">
+          Plan your visit for an unforgettable dining experience. No payment needed — pay at the
+          restaurant.
+        </p>
+      </Reveal>
 
+      <Reveal delay={0.08}>
       <form
         onSubmit={submit}
         className="mt-6 grid gap-4 rounded-lg border border-line bg-card p-5 sm:grid-cols-2 sm:p-6"
@@ -215,12 +221,15 @@ export default function ReservationsPage() {
           />
         </div>
         <div className="sm:col-span-2">
-          <Button type="submit" size="lg" disabled={submitting}>
-            <CalendarCheck className="h-4 w-4" />
-            {submitting ? "Booking…" : "Book my table"}
-          </Button>
+          <motion.div whileTap={{ scale: 0.97 }} className="w-fit">
+            <Button type="submit" size="lg" disabled={submitting}>
+              <CalendarCheck className="h-4 w-4" />
+              {submitting ? "Booking…" : "Book my table"}
+            </Button>
+          </motion.div>
         </div>
       </form>
+      </Reveal>
 
       {/* My reservations */}
       <section className="mt-10" aria-labelledby="my-reservations-heading">
@@ -249,10 +258,16 @@ export default function ReservationsPage() {
         {mine.length === 0 ? (
           <p className="mt-3 text-sm text-muted">No reservations yet.</p>
         ) : (
-          <ul className="mt-4 space-y-3">
+          <motion.ul layout className="mt-4 space-y-3">
+            <AnimatePresence initial={false}>
             {mine.map((r) => (
-              <li
+              <motion.li
                 key={r.id}
+                layout
+                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, x: -40 }}
+                transition={{ duration: 0.3, ease: EASE_OUT }}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-card p-4"
               >
                 <div>
@@ -275,9 +290,10 @@ export default function ReservationsPage() {
                     Cancel
                   </Button>
                 )}
-              </li>
+              </motion.li>
             ))}
-          </ul>
+            </AnimatePresence>
+          </motion.ul>
         )}
       </section>
 

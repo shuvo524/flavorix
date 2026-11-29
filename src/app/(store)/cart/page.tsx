@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle, ArrowRight, Heart, Minus, Plus, ShoppingBag, Tag, Trash2, Truck } from "lucide-react";
 import { toast } from "sonner";
 import type { CartItem, DeliveryZone, FoodExtra, SpiceLevel } from "@/lib/types";
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/label-badge";
 import { useMounted } from "@/components/store/use-mounted";
+import { EASE_OUT, RollingNumber } from "@/components/store/motion-kit";
 
 interface ValidatedItem {
   productId: string;
@@ -43,6 +45,7 @@ const keyOf = (i: CartItem) => cartLineKey(i.productId, i.size, i.spiceLevel, i.
 
 export default function CartPage() {
   const mounted = useMounted();
+  const reduceMotion = useReducedMotion();
   const items = useCartStore((s) => s.items);
   const removeItem = useCartStore((s) => s.removeItem);
   const updateQuantity = useCartStore((s) => s.updateQuantity);
@@ -223,14 +226,23 @@ export default function CartPage() {
       )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_360px]">
-        {/* Line items */}
-        <ul className="divide-y divide-line rounded-lg border border-line bg-card">
+        {/* Line items — animated in/out, layout shifts on remove */}
+        <motion.ul layout className="divide-y divide-line rounded-lg border border-line bg-card">
+          <AnimatePresence initial={false}>
           {items.map((item) => {
             const key = keyOf(item);
             const isUnavailable = currentUnavailable.includes(key);
             const corrected = priceOf(item) !== item.price;
             return (
-              <li key={key} className="flex gap-3 p-4 sm:gap-4 sm:p-5">
+              <motion.li
+                key={key}
+                layout
+                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, x: -40 }}
+                transition={{ duration: 0.3, ease: EASE_OUT }}
+                className="flex gap-3 p-4 sm:gap-4 sm:p-5"
+              >
                 <Link href={`/products/${item.slug}`} className="relative h-24 w-20 shrink-0 overflow-hidden rounded-md bg-paper sm:h-28 sm:w-24">
                   {item.image && (
                     <Image src={item.image} alt={item.name} fill sizes="96px" className="object-cover" />
@@ -299,10 +311,11 @@ export default function CartPage() {
                     <Heart className="h-3.5 w-3.5" aria-hidden /> Save for later
                   </button>
                 </div>
-              </li>
+              </motion.li>
             );
           })}
-        </ul>
+          </AnimatePresence>
+        </motion.ul>
 
         {/* Summary */}
         <aside className="h-fit rounded-lg border border-line bg-card p-5 lg:sticky lg:top-24" aria-label="Order summary">
@@ -319,7 +332,12 @@ export default function CartPage() {
               )}
             </p>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={Math.round(freeProgress)} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to free shipping">
-              <div className="h-full rounded-full bg-night transition-all" style={{ width: `${freeProgress}%` }} />
+              <motion.div
+                className="h-full rounded-full bg-accent"
+                initial={false}
+                animate={{ width: `${freeProgress}%` }}
+                transition={{ duration: 0.5, ease: EASE_OUT }}
+              />
             </div>
           </div>
 
@@ -420,7 +438,9 @@ export default function CartPage() {
             </div>
             <div className="flex justify-between border-t border-line pt-3 text-base font-bold text-ink">
               <dt>Total</dt>
-              <dd>{formatPrice(total)}</dd>
+              <dd>
+                <RollingNumber value={formatPrice(total)} />
+              </dd>
             </div>
           </dl>
           {validating && <p className="mt-2 text-xs text-muted">Verifying prices with the server…</p>}

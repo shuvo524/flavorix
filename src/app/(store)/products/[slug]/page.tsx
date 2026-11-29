@@ -95,7 +95,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+    // pb-28 on mobile: the fixed sticky Add-to-Cart bar (ProductDetail)
+    // must never cover the reviews / related sections at the page bottom.
+    <div className="mx-auto w-full max-w-7xl px-4 pb-28 pt-8 sm:px-6 sm:pt-10 lg:pb-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -106,7 +108,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden />
         <Link href="/products" className="hover:text-ink hover:underline">
-          Shop
+          Menu
         </Link>
         <ChevronRight className="h-3.5 w-3.5" aria-hidden />
         <Link

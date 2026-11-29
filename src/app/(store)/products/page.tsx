@@ -12,6 +12,7 @@ import { ChevronRight } from "lucide-react";
 import { getCategories, getProducts, type ProductFilters } from "@/lib/queries";
 import { getFilterOptions } from "@/components/store/filter-options";
 import { ProductListing, type SortValue } from "@/components/store/product-listing";
+import { Reveal } from "@/components/store/motion-kit";
 import { Skeleton } from "@/components/ui/label-badge";
 
 export const metadata = {
@@ -93,10 +94,12 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
           Menu
         </span>
       </nav>
-      <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">Our Menu</h1>
-      <p className="mt-2 text-sm text-muted sm:text-base">
-        Every dish on the menu — filter by category, price and rating.
-      </p>
+      <Reveal>
+        <h1 className="font-display text-3xl font-bold text-ink sm:text-4xl">Our Menu</h1>
+        <p className="mt-2 text-sm text-muted sm:text-base">
+          Every dish on the menu — filter by category, price and rating.
+        </p>
+      </Reveal>
       <div className="mt-8">
         <Suspense fallback={<ListingSkeleton />}>
           <ProductsContent searchParams={searchParams} />

@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
 import { ChevronDown, Heart, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { brand } from "@/config/brand";
 import { useCartStore, useWishlistStore } from "@/lib/stores";
@@ -212,9 +213,15 @@ export function Header() {
                 </span>
               </Button>
               {mounted && cartCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-black">
+                <motion.span
+                  key={cartCount}
+                  initial={{ scale: 1.6 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 500, damping: 15 }}
+                  className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-black"
+                >
                   {cartCount > 99 ? "99+" : cartCount}
-                </span>
+                </motion.span>
               )}
             </Link>
           </div>
