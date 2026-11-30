@@ -49,7 +49,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
-              active ? "bg-card/10 text-white" : "text-white/70 hover:bg-card/5 hover:text-white",
+              active ? "gradient-sun font-semibold text-amber-950 shadow-sm" : "text-white/70 hover:bg-card/5 hover:text-white",
             )}
           >
             <Icon className="h-4 w-4 shrink-0" aria-hidden />
@@ -104,7 +104,7 @@ export function AdminShell({
         <Link href="/admin" className="flex items-center gap-3 px-5 pb-5 pt-6">
           <span
             aria-hidden
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-accent font-display text-lg font-bold text-black"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm gradient-sun font-display text-lg font-bold text-amber-950"
           >
             F
           </span>
@@ -133,7 +133,7 @@ export function AdminShell({
                 <SheetTitle className="flex items-center gap-3 text-left text-white">
                   <span
                     aria-hidden
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-accent font-display text-base font-bold text-black"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm gradient-sun font-display text-base font-bold text-amber-950"
                   >
                     F
                   </span>

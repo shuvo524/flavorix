@@ -105,20 +105,22 @@ export const brand = {
     title: "Flavorix — Good Food. Good Mood. | Restaurant & Café in Bangladesh",
     description:
       "Flavorix is a premium restaurant & café in Bangladesh. Order burgers, pizza, pasta, biriyani, Thai and Chinese food — cash on delivery and online payment.",
-    // TODO: replace with the live Vercel domain after first deploy.
-    siteUrl: "http://localhost:3000",
+    siteUrl: "https://flavorix.vercel.app",
   },
 
-  /** Design tokens (mirrored in globals.css @theme). */
+  /** Design tokens (mirrored in globals.css @theme). Light theme:
+   *  warm cream paper, white cards, dark warm-brown text, and a
+   *  yellow gradient (amber-300 → amber-400 → amber-500) for
+   *  primary actions and highlights. */
   colors: {
-    black: "#0B0B0B",
-    surface: "#151515",
-    light: "#FAF8F3",
+    black: "#241C12",
+    surface: "#FFFFFF",
+    light: "#FFFDF5",
     white: "#FFFFFF",
-    accent: "#F5B85B",
-    accentDark: "#D99A3D",
-    gray: "#A1A1AA",
-    border: "#262626",
+    accent: "#F59E0B",
+    accentDark: "#D97706",
+    gray: "#78716C",
+    border: "#EAE2D3",
     success: "#23865A",
     error: "#DC4444",
   },

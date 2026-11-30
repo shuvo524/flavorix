@@ -97,14 +97,14 @@ export function Header() {
   return (
     <>
       {announcementVisible && (
-        <div className="relative bg-night px-10 py-2 text-center text-xs font-medium tracking-wide text-white">
+        <div className="gradient-sun relative px-10 py-2 text-center text-xs font-semibold tracking-wide text-amber-950">
           {brand.announcement.text}
           {brand.announcement.dismissible && (
             <button
               type="button"
               onClick={dismissAnnouncement}
               aria-label="Dismiss announcement"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-white/70 transition hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-amber-900/70 transition hover:text-amber-950"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -126,10 +126,10 @@ export function Header() {
             <Menu className="h-5 w-5" />
           </Button>
 
-          {/* Wordmark — text, because the logo PNG has a black background. */}
+          {/* Wordmark — gradient text on the light header. */}
           <Link
             href="/"
-            className="min-w-0 shrink-0 font-display text-xl font-bold tracking-[0.18em] text-ink sm:text-2xl"
+            className="gradient-sun-text min-w-0 shrink-0 font-display text-xl font-bold tracking-[0.18em] sm:text-2xl"
             aria-label={`${brand.name} — home`}
           >
             {brand.name}

@@ -298,7 +298,7 @@ export function ProductListing({
                 <motion.span
                   layoutId="category-pill"
                   transition={{ duration: 0.35, ease: EASE_OUT }}
-                  className="absolute inset-0 rounded-full bg-accent"
+                  className="absolute inset-0 rounded-full gradient-sun"
                 />
               )}
               <span className="relative">All Foods</span>
@@ -321,7 +321,7 @@ export function ProductListing({
                     <motion.span
                       layoutId="category-pill"
                       transition={{ duration: 0.35, ease: EASE_OUT }}
-                      className="absolute inset-0 rounded-full bg-accent"
+                      className="absolute inset-0 rounded-full gradient-sun"
                     />
                   )}
                   <CategoryIcon slug={c.slug} className="relative h-4 w-4" />

@@ -248,7 +248,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         <motion.span
                           layoutId="portion-pill"
                           transition={{ duration: 0.3, ease: EASE_OUT }}
-                          className="absolute inset-0 bg-accent"
+                          className="absolute inset-0 gradient-sun"
                         />
                       )}
                       <span className="relative">{s}</span>
@@ -288,7 +288,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                         <motion.span
                           layoutId="spice-pill"
                           transition={{ duration: 0.3, ease: EASE_OUT }}
-                          className="absolute inset-0 bg-accent"
+                          className="absolute inset-0 gradient-sun"
                         />
                       )}
                       <span className="relative">{level}</span>

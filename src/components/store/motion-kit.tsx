@@ -164,7 +164,7 @@ export function Marquee({
     >
       <div className="animate-marquee flex w-max items-center gap-8 whitespace-nowrap">
         {row.map((item, i) => (
-          <span key={i} className="flex items-center gap-8 text-sm font-semibold uppercase tracking-[0.2em] text-accent">
+          <span key={i} className="flex items-center gap-8 text-sm font-semibold uppercase tracking-[0.2em] text-accent-dark">
             {item}
             <span className="text-[10px] text-muted">◆</span>
           </span>

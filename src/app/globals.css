@@ -2,23 +2,25 @@
 
 /**
  * FLAVORIX design system — Tailwind v4 theme tokens.
- * Premium dark restaurant: Background #0B0B0B, Surface #151515,
- * Accent #F5B85B, Accent-dark #D99A3D, Light #FAF8F3,
- * Text #FFFFFF, Secondary text #A1A1AA. No heavy shadows,
- * no gradients, subtle animation only.
+ * Light & sunny restaurant: warm cream paper #FFFDF5, white cards,
+ * dark warm-brown text #241C12, and a YELLOW GRADIENT
+ * (amber-300 → amber-400 → amber-500) for primary actions, hero
+ * accents and highlights. `--color-night` stays a deep warm brown
+ * ONLY for intentional dark accents (admin sidebar, dark pills,
+ * progress dots) — the storefront itself is light throughout.
  */
 @theme {
-  --color-ink: #ffffff;
-  --color-night: #0b0b0b;
-  --color-accent: #f5b85b;
-  --color-accent-dark: #d99a3d;
-  --color-cream: #faf8f3;
-  --color-paper: #0b0b0b;
-  --color-card: #151515;
-  --color-beige: #f5b85b;
-  --color-beige-dark: #d99a3d;
-  --color-muted: #a1a1aa;
-  --color-line: #262626;
+  --color-ink: #241c12;
+  --color-night: #221a10;
+  --color-accent: #f59e0b;
+  --color-accent-dark: #d97706;
+  --color-cream: #fffbeb;
+  --color-paper: #fffdf5;
+  --color-card: #ffffff;
+  --color-beige: #fcd34d;
+  --color-beige-dark: #f59e0b;
+  --color-muted: #78716c;
+  --color-line: #eae2d3;
   --color-success: #23865a;
   --color-error: #dc4444;
 
@@ -30,8 +32,8 @@
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
 
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
-  --shadow-lift: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --shadow-card: 0 1px 3px rgba(36, 28, 18, 0.08);
+  --shadow-lift: 0 10px 28px rgba(36, 28, 18, 0.14);
 
   --animate-fade-in: fade-in 0.4s ease both;
 
@@ -47,7 +49,20 @@
   }
 }
 
-/* Premium motion: marquee strip, floating badges, gold shimmer. */
+/* Yellow gradient — the brand's signature. Use for primary buttons,
+ * active pills, announcement bar, promo banner and hero accents.
+ * Text on it is always dark (amber-950 / ink), never white. */
+@utility gradient-sun {
+  background-image: linear-gradient(120deg, #fde047 0%, #facc15 45%, #f59e0b 100%);
+}
+@utility gradient-sun-text {
+  background-image: linear-gradient(115deg, #eab308 0%, #f59e0b 55%, #d97706 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Warm motion: marquee strip, floating badges, amber shimmer. */
 @keyframes marquee {
   from {
     transform: translateX(0);
@@ -120,9 +135,9 @@
   border-radius: 999px 999px 1.5rem 1.5rem;
 }
 
-/* Glass card (frosted, on dark). */
+/* Glass card (frosted, on light). */
 .glass {
-  background: rgba(21, 21, 21, 0.72);
+  background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -137,7 +152,7 @@ body {
 
 /* Subtle, consistent focus state (accessibility, Blueprint §17). */
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-accent-dark);
   outline-offset: 2px;
 }
 

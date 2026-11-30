@@ -279,17 +279,17 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 9. Promo Banner — gold shimmer */}
-      <section aria-label="Promotion" className="relative overflow-hidden bg-beige">
+      {/* 9. Promo Banner — yellow gradient */}
+      <section aria-label="Promotion" className="gradient-sun relative overflow-hidden">
         <div className="shimmer pointer-events-none absolute inset-0" aria-hidden />
         <Reveal className="relative">
           <div className="mx-auto flex w-full max-w-7xl flex-col items-center px-4 py-12 text-center sm:px-6 sm:py-16">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-ink/60">Limited Time Offer</p>
-            <h2 className="mt-3 font-display text-3xl font-bold text-ink sm:text-4xl">{brand.promo.heading}</h2>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink/80 sm:text-base">
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-amber-900/70">Limited Time Offer</p>
+            <h2 className="mt-3 font-display text-3xl font-bold text-amber-950 sm:text-4xl">{brand.promo.heading}</h2>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-amber-950/80 sm:text-base">
               {brand.promo.description}
             </p>
-            <Button size="lg" asChild className="mt-6">
+            <Button size="lg" variant="dark" asChild className="mt-6">
               <Link href={brand.promo.cta.href}>{brand.promo.cta.label}</Link>
             </Button>
           </div>
