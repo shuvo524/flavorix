@@ -8,21 +8,45 @@
  */
 import { v2 as cloudinary } from "cloudinary";
 
-const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-const apiKey = process.env.CLOUDINARY_API_KEY;
-const apiSecret = process.env.CLOUDINARY_API_SECRET;
-
-export function isCloudinaryConfigured(): boolean {
-  return Boolean(cloudName && apiKey && apiSecret);
+/**
+ * NOTE — lazy env reads: the values MUST be read at call time, not at
+ * import time. The tsx scripts (images:migrate, seed) parse .env.local
+ * with loadEnvLocal() after imports are evaluated, so module-level
+ * `process.env.*` captures are still empty when this module loads and
+ * `isCloudinaryConfigured()` would stay false forever. Next.js loads
+ * .env.local itself before importing, so the app runtime is unaffected —
+ * but the scripts need the lazy form.
+ */
+function getCloudinaryConfig(): {
+  cloudName: string;
+  apiKey: string;
+  apiSecret: string;
+} | null {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  if (!cloudName || !apiKey || !apiSecret) return null;
+  return { cloudName, apiKey, apiSecret };
 }
 
-if (isCloudinaryConfigured()) {
-  cloudinary.config({
-    cloud_name: cloudName as string,
-    api_key: apiKey as string,
-    api_secret: apiSecret as string,
-    secure: true,
-  });
+export function isCloudinaryConfigured(): boolean {
+  return getCloudinaryConfig() !== null;
+}
+
+let cloudinaryConfigured = false;
+function ensureConfigured(): boolean {
+  const cfg = getCloudinaryConfig();
+  if (!cfg) return false;
+  if (!cloudinaryConfigured) {
+    cloudinary.config({
+      cloud_name: cfg.cloudName,
+      api_key: cfg.apiKey,
+      api_secret: cfg.apiSecret,
+      secure: true,
+    });
+    cloudinaryConfigured = true;
+  }
+  return true;
 }
 
 export const CLOUDINARY_FOLDER = "flavorix/foods";
@@ -36,7 +60,7 @@ export async function uploadImage(
   buffer: Buffer,
   options: { folder?: string; publicId?: string } = {},
 ): Promise<string | null> {
-  if (!isCloudinaryConfigured()) return null;
+  if (!ensureConfigured()) return null;
   try {
     const result = await new Promise<{ secure_url?: string } | undefined>((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
